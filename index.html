@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family map</title>
+<meta name="claude:search" content="A family tree builder. You add relatives with a name, photo, dates, home area, clan and a story about them, then link them as parents, partners, children and siblings. The family is drawn as a map you can drag and zoom, and tapping a person opens their details. Also called a genealogy chart, lineage map or kinship diagram.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <button id="familyName" class="title" title="Rename this family">Our family</button>
+  <div class="search">
+    <input id="search" type="search" placeholder="Find a person" autocomplete="off" aria-label="Find a person">
+    <ul id="results" hidden></ul>
+  </div>
+  <button id="addBtn" class="btn primary">+ Person</button>
+  <button id="menuBtn" class="btn" aria-label="Menu">Menu</button>
+</header>
+
+<main>
+  <div id="viewport">
+    <div id="world">
+      <svg id="edges" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="cards"></div>
+    </div>
+    <div id="empty" hidden>
+      <h1>Start your family map</h1>
+      <p>Begin with one person, then add their parents, partners, children and siblings. Each person can carry a photo and the stories told about them.</p>
+      <button id="startMe" class="btn primary">Start with yourself</button>
+      <button id="loadExample" class="btn">See an example family</button>
+    </div>
+    <div class="zoom">
+      <button id="zoomIn" class="btn" aria-label="Zoom in">+</button>
+      <button id="zoomOut" class="btn" aria-label="Zoom out">&minus;</button>
+      <button id="zoomFit" class="btn">Fit</button>
+    </div>
+  </div>
+  <aside id="panel" hidden></aside>
+</main>
+
+<dialog id="personDlg">
+  <form id="personForm" method="dialog">
+    <h2 id="formTitle">Add a person</h2>
+
+    <div id="whoRow" class="seg" hidden>
+      <label><input type="radio" name="who" value="new" checked> Someone new</label>
+      <label><input type="radio" name="who" value="existing"> Already on the map</label>
+    </div>
+    <label id="existingRow" hidden>Choose the person
+      <select id="f_existing"></select>
+    </label>
+    <label id="otherParentRow" hidden>Other parent
+      <select id="f_otherParent"></select>
+    </label>
+    <label id="statusRow" hidden>Relationship
+      <select id="f_status">
+        <option value="together">Married or partners</option>
+        <option value="former">Separated or former partners</option>
+      </select>
+    </label>
+
+    <div id="newFields">
+      <label>Given name(s)
+        <input id="f_given" autocomplete="off">
+      </label>
+      <label>Family or other names
+        <input id="f_family" autocomplete="off">
+      </label>
+      <label>Also known as
+        <input id="f_nick" autocomplete="off" placeholder="Nickname, praise name, what the family calls them">
+      </label>
+      <label>Sex
+        <select id="f_sex">
+          <option value="">Not recorded</option>
+          <option value="f">Female</option>
+          <option value="m">Male</option>
+        </select>
+      </label>
+      <div class="row">
+        <label>Year born
+          <input id="f_birthYear" inputmode="numeric" maxlength="4" placeholder="e.g. 1948">
+        </label>
+        <label class="check"><input id="f_birthApprox" type="checkbox"> Roughly</label>
+      </div>
+      <div class="row">
+        <label class="check"><input id="f_deceased" type="checkbox"> Has passed away</label>
+        <label>Year
+          <input id="f_deathYear" inputmode="numeric" maxlength="4">
+        </label>
+      </div>
+      <label>Home area
+        <input id="f_place" autocomplete="off" placeholder="Village, town or county">
+      </label>
+      <label>Clan or community
+        <input id="f_clan" autocomplete="off">
+      </label>
+      <label>Their story
+        <textarea id="f_story" rows="5" placeholder="What is remembered or told about them"></textarea>
+      </label>
+      <label>Who told you this
+        <input id="f_toldBy" autocomplete="off" placeholder="e.g. Told by Aunt Wairimu, December 2026">
+      </label>
+      <label>Photo
+        <input id="f_photo" type="file" accept="image/*">
+      </label>
+      <div id="photoPreview"></div>
+    </div>
+
+    <p id="formError" class="error" hidden></p>
+    <div class="actions">
+      <button type="button" id="formCancel" class="btn">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="menuDlg">
+  <form method="dialog" id="menuForm">
+    <h2>Menu</h2>
+    <label>Family name
+      <input id="m_family" autocomplete="off">
+    </label>
+    <label>Your name (recorded on what you add or change)
+      <input id="m_contributor" autocomplete="off">
+    </label>
+    <div class="stack">
+      <button type="button" id="exportBtn" class="btn">Save a backup file</button>
+      <button type="button" id="importBtn" class="btn">Open a backup file</button>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+      <button type="button" id="exampleBtn" class="btn">Load the example family</button>
+      <button type="button" id="clearBtn" class="btn danger">Clear everything</button>
+    </div>
+    <p class="note">This version keeps the family on this device only. Use the backup file to move it or pass it on.</p>
+    <div class="actions">
+      <button type="submit" class="btn primary">Done</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirmDlg">
+  <form method="dialog">
+    <p id="confirmMsg"></p>
+    <div class="actions">
+      <button value="no" class="btn">Cancel</button>
+      <button value="yes" id="confirmOk" class="btn danger">Yes</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="vendor/dagre.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
