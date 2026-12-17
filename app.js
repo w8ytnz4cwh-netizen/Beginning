@@ -3,7 +3,10 @@
 
 const KEY = 'familymap.v1';
 const PREFS = 'familymap.prefs';
-const W = 188, H = 66;
+const W = 200, H = 56;
+const SX = -W / 2 + 26; // station centre, relative to the person's box centre
+const R = 24;           // station radius
+const LINES = ['#d7262e', '#1666b0', '#2e9b4f', '#ef7d00', '#7b3fa0', '#00939b', '#c2387a', '#8a5a2b', '#4b5bd4', '#6d8f00'];
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -186,7 +189,7 @@ function buildGraph() {
     const order = t === 0 ? base : [...base].sort(() => rand() - 0.5);
     const us = t === 0 ? list : [...list].sort(() => rand() - 0.5);
     const g = new dagre.graphlib.Graph();
-    g.setGraph({ rankdir: 'TB', nodesep: 26, ranksep: 46, marginx: 40, marginy: 40 });
+    g.setGraph({ rankdir: 'TB', nodesep: 30, ranksep: 58, marginx: 40, marginy: 40 });
     g.setDefaultEdgeLabel(() => ({}));
     for (const id of order) g.setNode(id, { width: W, height: H });
     for (const u of us) {
@@ -205,7 +208,40 @@ function buildGraph() {
   for (const id of g.nodes()) { const n = g.node(id); pos[id] = { x: n.x, y: n.y }; }
   const info = g.graph();
   const size = (n) => (Number.isFinite(n) && n > 0 ? n : 0);
-  graph = { pos, unions: list, w: size(info.width), h: size(info.height) };
+  graph = { pos, unions: list, w: size(info.width), h: size(info.height), colour: lineColours(list), lane: lanes(list, pos) };
+}
+
+function lineColours(unions) {
+  // Each household (a couple, or a single parent, and their children) gets a line colour.
+  // Households that share a person never share a colour.
+  const hash = (s) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+  const touches = (u, v) => [...u.partners, ...u.children].some((id) => v.partners.includes(id) || v.children.includes(id));
+  const colour = new Map();
+  for (const u of [...unions].sort((x, y) => x.id.localeCompare(y.id))) {
+    const near = new Set(unions.filter((v) => v !== u && colour.has(v.id) && touches(u, v)).map((v) => colour.get(v.id)));
+    let i = hash(u.id) % LINES.length;
+    for (let n = 0; n < LINES.length && near.has(i); n++) i = (i + 1) % LINES.length;
+    colour.set(u.id, i);
+  }
+  return new Map([...colour].map(([k, i]) => [k, LINES[i]]));
+}
+
+function lanes(unions, pos) {
+  // Households in the same row run their sideways track at slightly different heights,
+  // so two lines never lie on top of each other.
+  const rows = new Map();
+  for (const u of unions) {
+    const y = Math.round(pos[u.id].y);
+    if (!rows.has(y)) rows.set(y, []);
+    rows.get(y).push(u);
+  }
+  const lane = new Map();
+  for (const row of rows.values()) {
+    row.sort((x, y) => pos[x.id].x - pos[y.id].x);
+    const step = Math.min(9, 40 / row.length);
+    row.forEach((u, i) => lane.set(u.id, (i - (row.length - 1) / 2) * step));
+  }
+  return lane;
 }
 
 /* ---------- drawing ---------- */
@@ -219,9 +255,26 @@ function avatar(p, big) {
   return `<div class="avatar${big ? ' big' : ''}"${style}>${p.photo ? '' : esc(initials(p))}</div>`;
 }
 
-function curve(a, b) {
-  const my = (a.y + b.y) / 2;
-  return `M${a.x} ${a.y}C${a.x} ${my} ${b.x} ${my} ${b.x} ${b.y}`;
+function route(pts, r = 12) {
+  // A path through right-angled points with each corner cut at 45 degrees, as on a transit map.
+  const p = pts.filter((q, i) => i === 0 || Math.abs(q.x - pts[i - 1].x) + Math.abs(q.y - pts[i - 1].y) > 0.5);
+  if (p.length < 2) return '';
+  const f = (n) => Math.round(n * 10) / 10;
+  let d = `M${f(p[0].x)} ${f(p[0].y)}`;
+  for (let i = 1; i < p.length - 1; i++) {
+    const a = p[i - 1], b = p[i], c = p[i + 1];
+    const l1 = Math.hypot(b.x - a.x, b.y - a.y), l2 = Math.hypot(c.x - b.x, c.y - b.y);
+    const k = Math.min(r, l1 / 2, l2 / 2);
+    d += `L${f(b.x - (b.x - a.x) / l1 * k)} ${f(b.y - (b.y - a.y) / l1 * k)}L${f(b.x + (c.x - b.x) / l2 * k)} ${f(b.y + (c.y - b.y) / l2 * k)}`;
+  }
+  const z = p[p.length - 1];
+  return d + `L${f(z.x)} ${f(z.y)}`;
+}
+
+function homeColour(id) {
+  // The line a person was born on, or failing that the first household they started.
+  const u = graph.unions.find((x) => x.children.includes(id)) || graph.unions.find((x) => x.partners.includes(id));
+  return u ? graph.colour.get(u.id) : '#1b1b1d';
 }
 
 function render() {
@@ -239,21 +292,30 @@ function render() {
     const at = pos[p.id];
     const sub = years(p) || p.place || '';
     return `<div class="card${p.id === selected ? ' sel' : ''}${p.deceased ? ' gone' : ''}" data-id="${esc(p.id)}" style="left:${at.x - W / 2}px;top:${at.y - H / 2}px">
-      ${p.id === prefs.me ? '<span class="me">You</span>' : ''}
+      ${p.id === prefs.me ? '<span class="me">You are here</span>' : ''}
       ${avatar(p)}
       <div class="txt"><div class="nm">${esc(fullName(p))}</div><div class="sub">${esc(sub)}</div></div>
     </div>`;
   }).join('');
 
-  let svg = '';
+  let under = '', over = '';
   for (const u of unions) {
-    const c = pos[u.id];
-    const hl = selected && (u.partners.includes(selected) || u.children.includes(selected));
-    const cls = (extra) => { const s = [extra, hl ? 'hl' : ''].filter(Boolean).join(' '); return s ? ` class="${s}"` : ''; };
-    for (const a of u.partners) svg += `<path${cls(u.former ? 'former' : '')} d="${curve({ x: pos[a].x, y: pos[a].y + H / 2 }, c)}"/>`;
-    for (const k of u.children) svg += `<path${cls('')} d="${curve(c, { x: pos[k].x, y: pos[k].y - H / 2 })}"/>`;
-    svg += `<circle cx="${c.x}" cy="${c.y}" r="4"/>`;
+    const ux = pos[u.id].x, ly = pos[u.id].y + graph.lane.get(u.id);
+    const colour = graph.colour.get(u.id);
+    const state = !selected ? '' : u.partners.includes(selected) || u.children.includes(selected) ? ' on' : ' off';
+    const top = Math.min(...u.children.map((k) => pos[k].y - R), Infinity);
+    const bus = ly + Math.max(14, (top - ly) / 2) + graph.lane.get(u.id) * 0.6;
+    const legs = [
+      ...u.partners.map((a) => ({ d: route([{ x: pos[a].x + SX, y: pos[a].y + R }, { x: pos[a].x + SX, y: ly }, { x: ux, y: ly }]), former: u.former })),
+      ...u.children.map((k) => ({ d: route([{ x: ux, y: ly }, { x: ux, y: bus }, { x: pos[k].x + SX, y: bus }, { x: pos[k].x + SX, y: pos[k].y - R }]) })),
+    ].filter((l) => l.d);
+    // All white outlines go underneath all lines, so lines sharing a station don't cut each other.
+    under += `<g class="line${state}">${legs.map((l) => `<path class="casing" d="${l.d}"/>`).join('')}</g>`;
+    over += `<g class="line${state}" style="--c:${colour}">${legs.map((l) => `<path class="track${l.former ? ' former' : ''}" d="${l.d}"/>`).join('')}`;
+    if (u.partners.length > 1 || u.children.length) over += `<circle class="joint" cx="${ux}" cy="${ly}" r="5"/>`;
+    over += '</g>';
   }
+  const svg = under + over;
   edgesEl.setAttribute('width', graph.w);
   edgesEl.setAttribute('height', graph.h);
   edgesEl.innerHTML = svg;
@@ -283,6 +345,7 @@ function renderPanel() {
   const sibs = siblingsOf(p.id).map((s) => chip(s.id)).join('');
   const kids = childrenOf(p.id).map((c) => chip(c.id)).join('');
 
+  panel.style.setProperty('--home', homeColour(p.id));
   panel.innerHTML = `
     <button class="btn close" data-act="close" aria-label="Close">Close</button>
     <div class="head">${avatar(p, true)}<div><h2>${esc(fullName(p))}</h2>${rel ? `<div class="rel">${esc(rel)}</div>` : ''}</div></div>
