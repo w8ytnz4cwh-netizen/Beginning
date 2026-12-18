@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Family map gravity test</title>
-<meta name="claude:search" content="A playful family tree where each person is a round face and the links between them are cords that hang under gravity. You drag anyone and the cords swing and pull their relatives along, then everything springs back into place. Tapping a face slides up a card with their story. Feels like a physics toy or a mobile game rather than a chart.">
+<meta name="claude:search" content="A playful family tree where each person is a round drawn face and the links between them are cords that hang under gravity. You drag people anywhere, cords catch and tangle around others, and an Untangle button shakes everyone back into place. Pulling a cord out of a face adds a parent, partner or child, and a style screen lets you choose skin, hair, head wrap, glasses and more. Feels like a physics toy or a mobile game rather than a chart.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <style>
-:root { --ink: #1f1b17; --mute: #6f665c; --bg: #f5efe4; --card: #fff; --accent: #ff6a2b; }
+:root { --ink: #1f1b17; --mute: #6f665c; --bg: #f5efe4; --card: #fff; --soft: #f3ede3; --accent: #ff6a2b; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 16px/1.45 -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; overflow: hidden; }
 * { box-sizing: border-box; min-width: 0; }
@@ -16,90 +16,134 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.45 -apple-system, 
 #c.drag { cursor: grabbing; }
 .top { position: fixed; left: 0; right: 0; top: 0; padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 22px max(16px, env(safe-area-inset-left)); background: linear-gradient(var(--bg) 62%, rgba(245, 239, 228, 0)); display: flex; align-items: flex-start; gap: 12px; pointer-events: none; }
 .top h1 { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
-.top p { margin: 2px 0 0; color: var(--mute); font-size: 15px; transition: opacity .4s; }
+.top p { margin: 2px 0 0; color: var(--mute); font-size: 15px; max-width: 36em; }
 .top .grow { flex: 1; }
-.pill { pointer-events: auto; font: inherit; font-size: 15px; font-weight: 600; border: 0; border-radius: 999px; padding: 10px 16px; min-height: 44px; background: var(--card); color: var(--ink); box-shadow: 0 2px 10px rgba(60, 40, 20, .14); cursor: pointer; }
+.pill { font: inherit; font-size: 15px; font-weight: 600; border: 0; border-radius: 999px; padding: 10px 16px; min-height: 44px; background: var(--card); color: var(--ink); box-shadow: 0 2px 10px rgba(60, 40, 20, .14); cursor: pointer; pointer-events: auto; }
 .pill:active { transform: scale(.96); }
-.pill:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pill.primary { background: var(--accent); color: #fff; }
+.pill.flat { box-shadow: none; background: var(--soft); }
+.pill.warn { color: #b3261e; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .dock { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; gap: 8px; transition: transform .45s cubic-bezier(.2, .9, .25, 1.1); }
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 560px; max-height: 72%; overflow: auto; background: var(--card); border-radius: 26px 26px 0 0; box-shadow: 0 -12px 40px rgba(60, 40, 20, .2); padding: 10px 22px calc(26px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .5s cubic-bezier(.2, .9, .25, 1.12); }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 560px; max-height: 74%; overflow: auto; overscroll-behavior: contain; background: var(--card); border-radius: 26px 26px 0 0; box-shadow: 0 -12px 40px rgba(60, 40, 20, .2); padding: 10px 22px calc(24px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .5s cubic-bezier(.2, .9, .25, 1.12); }
 .sheet.open { transform: none; }
 .sheet:not(.open) { box-shadow: none; }
+.sheet.tall { max-height: 88%; }
 .grab { width: 42px; height: 5px; border-radius: 3px; background: #ddd5ca; margin: 0 auto 14px; }
 .who { display: flex; gap: 16px; align-items: center; }
 .who canvas { width: 92px; height: 92px; flex: none; }
-.who h2 { margin: 0; font-size: 26px; line-height: 1.1; }
+.who h2, .sheet h2 { margin: 0; font-size: 26px; line-height: 1.1; }
 .rel { color: var(--accent); font-weight: 700; margin-top: 4px; }
-.meta { color: var(--mute); margin-top: 2px; }
+.meta { color: var(--mute); margin: 2px 0 0; }
 .story { margin: 16px 0 4px; font-size: 17px; }
-.kin h3 { margin: 18px 0 8px; font-size: 13px; color: var(--mute); font-weight: 600; }
+.tip { margin: 14px 0 0; padding: 10px 12px; border-radius: 14px; background: #fff1e9; color: #8a3a12; font-size: 15px; }
+.sheet h3 { margin: 18px 0 8px; font-size: 14px; color: var(--mute); font-weight: 600; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { font: inherit; font-size: 15px; font-weight: 600; border: 0; border-radius: 999px; padding: 6px 14px 6px 6px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; background: #f3ede3; color: var(--ink); cursor: pointer; }
+.chip { font: inherit; font-size: 15px; font-weight: 600; border: 0; border-radius: 999px; padding: 6px 14px 6px 6px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; background: var(--soft); color: var(--ink); cursor: pointer; }
 .chip canvas { width: 32px; height: 32px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.actions .pill { flex: 1 1 auto; }
 .x { position: absolute; right: 14px; top: 12px; }
-@media (prefers-reduced-motion: reduce) { .sheet, .dock, .top p { transition: none; } }
+label.f { display: block; margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--mute); }
+label.f input, label.f select { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 17px; color: var(--ink); background: var(--soft); border: 2px solid transparent; border-radius: 14px; padding: 10px 12px; min-height: 48px; }
+label.f input:focus, label.f select:focus { border-color: var(--accent); outline: none; }
+.seg { display: flex; gap: 6px; margin-top: 12px; }
+.seg label { flex: 1; }
+.seg input { position: absolute; opacity: 0; }
+.seg span { display: block; text-align: center; padding: 10px 6px; min-height: 44px; border-radius: 14px; background: var(--soft); font-weight: 600; cursor: pointer; }
+.seg input:checked + span { background: var(--ink); color: #fff; }
+.seg input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.err { color: #b3261e; margin: 10px 0 0; }
+.stylehead { position: sticky; top: -10px; z-index: 1; background: var(--card); display: flex; gap: 14px; align-items: center; padding: 4px 0 10px; margin: 0 -2px; }
+.stylehead canvas { width: 120px; height: 120px; flex: none; }
+.opts { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x proximity; }
+.opt { flex: none; scroll-snap-align: start; border: 0; background: none; padding: 0; cursor: pointer; display: grid; justify-items: center; gap: 4px; font: inherit; font-size: 13px; color: var(--mute); }
+.opt canvas, .opt i { display: block; width: 60px; height: 60px; border-radius: 50%; box-shadow: 0 0 0 2px var(--card), 0 0 0 4px transparent; }
+.opt i { width: 44px; height: 44px; margin: 8px; }
+.opt[aria-pressed=true] canvas, .opt[aria-pressed=true] i { box-shadow: 0 0 0 3px var(--card), 0 0 0 6px var(--accent); }
+.opt[aria-pressed=true] { color: var(--ink); font-weight: 600; }
+.toast { position: fixed; left: 50%; top: max(80px, env(safe-area-inset-top)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 14px; font-weight: 600; z-index: 9; max-width: calc(100vw - 32px); }
+@media (prefers-reduced-motion: reduce) { .sheet, .dock { transition: none; } }
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="Family map. Drag a person to move them; tap to open their story."></canvas>
+<canvas id="c" aria-label="Family map. Drag people around; tap a face to open it."></canvas>
 <div class="top">
   <div class="grow">
-    <h1 id="title">The Kamau family</h1>
-    <p id="hint">Drag anyone. Tap a face to open their story.</p>
+    <h1 id="title">The family</h1>
+    <p id="hint">Drag anyone, anywhere. Tap a face to open it.</p>
   </div>
+  <button class="pill flat" id="reset">Start over</button>
 </div>
 <div class="dock" id="dock">
-  <button class="pill" id="shake">Shake</button>
+  <button class="pill primary" id="untangle">Untangle</button>
   <button class="pill" id="fit">See everyone</button>
 </div>
 <section class="sheet" id="sheet" aria-live="polite">
   <div class="grab"></div>
-  <button class="pill x" id="close">Close</button>
   <div id="sheetBody"></div>
 </section>
 
 <script src="vendor/dagre.min.js"></script>
 <script>
 {
-/* ---------- example family (invented) ---------- */
+/* ---------- data ---------- */
 const thisYear = new Date().getFullYear();
-const P = {};
-const add = (id, given, family, sex, birthYear, extra = {}) => { P[id] = { id, given, family, sex, birthYear, deceased: false, deathYear: null, place: '', story: '', parents: [], ...extra }; };
-add('kamau', 'Kamau', 'Njoroge', 'm', 1930, { deceased: true, deathYear: 1998, place: "Murang'a", story: 'Kept goats and later a small tea plot. Remembered for walking to Nairobi to look for work as a young man.' });
-add('wanjiru', 'Wanjiru', 'Kamau', 'f', 1935, { deceased: true, deathYear: 2011, place: "Murang'a", story: 'First wife. Known for her singing at family gatherings.' });
-add('nyambura', 'Nyambura', 'Kamau', 'f', 1942, { place: "Murang'a" });
-add('mwangi', 'Mwangi', 'Kamau', 'm', 1956, { parents: ['kamau', 'wanjiru'], place: 'Nairobi' });
-add('wairimu', 'Wairimu', 'Kamau', 'f', 1959, { parents: ['kamau', 'wanjiru'], place: 'Nakuru' });
-add('njeri', 'Njeri', 'Kamau', 'f', 1965, { parents: ['kamau', 'nyambura'], place: 'Thika' });
-add('akinyi', 'Akinyi', 'Odhiambo', 'f', 1960, { place: 'Kisumu, then Nairobi' });
-add('kiprono', 'Kiprono', 'Cheruiyot', 'm', 1955, { place: 'Kericho' });
-add('ciru', 'Ciru', 'Mwangi', 'f', 1985, { parents: ['mwangi', 'akinyi'], place: 'Nairobi', story: "Named after her father's mother." });
-add('kamau2', 'Kamau', 'Mwangi', 'm', 1988, { parents: ['mwangi', 'akinyi'], place: 'Mombasa' });
-add('chebet', 'Chebet', 'Kiprono', 'f', 1987, { parents: ['wairimu', 'kiprono'], place: 'Nakuru' });
-add('jelimo', 'Jelimo', 'Kiprono', 'f', 2015, { parents: ['chebet'] });
-const partnerships = [['kamau', 'wanjiru'], ['kamau', 'nyambura'], ['mwangi', 'akinyi'], ['wairimu', 'kiprono']];
-const ME = 'ciru';
-const all = Object.values(P);
-const name = (p) => p.given + ' ' + p.family;
+const KEY = 'gravity.family.v1';
+const uid = () => 'p' + Math.random().toString(36).slice(2, 10);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function example() {
+  const people = {};
+  const add = (id, given, family, sex, birthYear, extra = {}) => { people[id] = { id, given, family, sex, birthYear, deceased: false, deathYear: null, place: '', story: '', parents: [], ...extra }; };
+  add('kamau', 'Kamau', 'Njoroge', 'm', 1930, { deceased: true, deathYear: 1998, place: "Murang'a", story: 'Kept goats and later a small tea plot. Remembered for walking to Nairobi to look for work as a young man.' });
+  add('wanjiru', 'Wanjiru', 'Kamau', 'f', 1935, { deceased: true, deathYear: 2011, place: "Murang'a", story: 'First wife. Known for her singing at family gatherings.' });
+  add('nyambura', 'Nyambura', 'Kamau', 'f', 1942, { place: "Murang'a" });
+  add('mwangi', 'Mwangi', 'Kamau', 'm', 1956, { parents: ['kamau', 'wanjiru'], place: 'Nairobi' });
+  add('wairimu', 'Wairimu', 'Kamau', 'f', 1959, { parents: ['kamau', 'wanjiru'], place: 'Nakuru' });
+  add('njeri', 'Njeri', 'Kamau', 'f', 1965, { parents: ['kamau', 'nyambura'], place: 'Thika' });
+  add('akinyi', 'Akinyi', 'Odhiambo', 'f', 1960, { place: 'Kisumu, then Nairobi' });
+  add('kiprono', 'Kiprono', 'Cheruiyot', 'm', 1955, { place: 'Kericho' });
+  add('ciru', 'Ciru', 'Mwangi', 'f', 1985, { parents: ['mwangi', 'akinyi'], place: 'Nairobi', story: "Named after her father's mother." });
+  add('kamau2', 'Kamau', 'Mwangi', 'm', 1988, { parents: ['mwangi', 'akinyi'], place: 'Mombasa' });
+  add('chebet', 'Chebet', 'Kiprono', 'f', 1987, { parents: ['wairimu', 'kiprono'], place: 'Nakuru' });
+  add('jelimo', 'Jelimo', 'Kiprono', 'f', 2015, { parents: ['chebet'] });
+  return { title: 'The Kamau family', people, partnerships: [['kamau', 'wanjiru'], ['kamau', 'nyambura'], ['mwangi', 'akinyi'], ['wairimu', 'kiprono']], me: 'ciru' };
+}
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.people && Object.keys(d.people).length) return d; } catch {}
+  return example();
+}
+let data = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { toast('Could not save on this device.'); } }
+
+const P = (id) => data.people[id];
+const everyone = () => Object.values(data.people);
+const name = (p) => [p.given, p.family].filter(Boolean).join(' ') || 'Name not known';
+const first = (p) => p.given || p.family || 'them';
 const years = (p) => p.deceased ? `${p.birthYear || '?'} to ${p.deathYear || '?'}` : p.birthYear ? `Born ${p.birthYear}` : '';
 
-/* ---------- households: a couple or one parent, and their children ---------- */
-const unions = new Map();
-const union = (ids) => { const k = [...ids].sort().join('|'); if (!unions.has(k)) unions.set(k, { key: k, partners: [...ids].sort(), children: [] }); return unions.get(k); };
-partnerships.forEach((pr) => union(pr));
-all.forEach((p) => { if (p.parents.length) union(p.parents).children.push(p.id); });
-const U = [...unions.values()];
+/* households: a couple, or one parent, and their children */
+let U = [];
+function derive() {
+  const m = new Map();
+  const union = (ids) => { const k = [...ids].sort().join('|'); if (!m.has(k)) m.set(k, { key: 'u:' + k, partners: [...ids].sort(), children: [] }); return m.get(k); };
+  data.partnerships = data.partnerships.filter(([a, b]) => P(a) && P(b) && a !== b);
+  data.partnerships.forEach((pr) => union(pr));
+  everyone().forEach((p) => { p.parents = (p.parents || []).filter((x) => P(x) && x !== p.id).slice(0, 2); if (p.parents.length) union(p.parents).children.push(p.id); });
+  U = [...m.values()];
+}
 const partnersOf = (id) => U.filter((u) => u.partners.length > 1 && u.partners.includes(id)).map((u) => u.partners.find((x) => x !== id));
-const childrenOf = (id) => all.filter((p) => p.parents.includes(id)).map((p) => p.id);
+const childrenOf = (id) => everyone().filter((p) => p.parents.includes(id)).map((p) => p.id);
 
-/* ---------- kinship words ---------- */
-function ancestors(id) { const d = new Map([[id, 0]]), q = [id]; while (q.length) { const c = q.shift(); for (const p of P[c].parents) if (!d.has(p)) { d.set(p, d.get(c) + 1); q.push(p); } } return d; }
+/* kinship words */
+function ancestors(id) { const d = new Map([[id, 0]]), q = [id]; while (q.length) { const c = q.shift(); for (const p of P(c).parents) if (!d.has(p)) { d.set(p, d.get(c) + 1); q.push(p); } } return d; }
 const w = (p, f, m, n) => (p.sex === 'f' ? f : p.sex === 'm' ? m : n);
 const gr = (n) => (n <= 0 ? '' : n === 1 ? 'great-' : n + 'x great-');
 function blood(a, b) {
-  const A = ancestors(a), B = ancestors(b); let best = null;
-  for (const [id, da] of A) if (B.has(id)) { const db = B.get(id); if (!best || da + db < best[0] + best[1]) best = [da, db]; }
-  if (!best) return ''; const [da, db] = best, t = P[b];
+  const A = ancestors(a), B2 = ancestors(b); let best = null;
+  for (const [id, da] of A) if (B2.has(id)) { const db = B2.get(id); if (!best || da + db < best[0] + best[1]) best = [da, db]; }
+  if (!best) return ''; const [da, db] = best, t = P(b);
   if (db === 0) return da === 1 ? w(t, 'mother', 'father', 'parent') : gr(da - 2) + w(t, 'grandmother', 'grandfather', 'grandparent');
   if (da === 0) return db === 1 ? w(t, 'daughter', 'son', 'child') : gr(db - 2) + w(t, 'granddaughter', 'grandson', 'grandchild');
   if (da === 1 && db === 1) return w(t, 'sister', 'brother', 'sibling');
@@ -108,70 +152,119 @@ function blood(a, b) {
   return 'cousin';
 }
 function relation(id) {
-  if (id === ME) return 'This is you';
-  const t = P[id];
-  if (partnersOf(ME).includes(id)) return 'Your ' + w(t, 'wife', 'husband', 'partner');
-  const b = blood(ME, id); if (b) return 'Your ' + b;
-  for (const x of partnersOf(id)) { const v = blood(ME, x); if (v) return w(t, 'Wife', 'Husband', 'Partner') + ' of your ' + v; }
+  const me = data.me; if (!me || !P(me)) return '';
+  if (id === me) return 'This is you';
+  const t = P(id);
+  if (partnersOf(me).includes(id)) return 'Your ' + w(t, 'wife', 'husband', 'partner');
+  const b = blood(me, id); if (b) return 'Your ' + b;
+  for (const x of partnersOf(id)) { const v = blood(me, x); if (v) return w(t, 'Wife', 'Husband', 'Partner') + ' of your ' + v; }
+  for (const x of partnersOf(me)) { const v = blood(x, id); if (v) return 'Your ' + w(P(x), "wife's", "husband's", "partner's") + ' ' + v; }
   return '';
 }
 
-/* ---------- avatars: drawn faces until someone adds a photo ---------- */
+/* ---------- looks ---------- */
+const SKINS = ['#f3d2b3', '#e0ac85', '#c68a5f', '#a8714b', '#8c5f3e', '#7b5236', '#6d4530', '#5b3a25', '#4b2f1f', '#3a2417'];
+const HAIRS = ['crop', 'afro', 'braids', 'locs', 'bun', 'bald', 'wrap'];
+const HAIR_COLOURS = ['#1d1512', '#3d2718', '#6b4a2d', '#a8a29a', '#e9e5de'];
+const WRAPS = ['#d7262e', '#ef7d00', '#f2c200', '#2e9b4f', '#1666b0', '#7b3fa0', '#1f1b17'];
+const PATTERNS = ['plain', 'stripes', 'dots', 'zigzag'];
+const FACIAL = ['none', 'moustache', 'beard'];
+const GLASSES = ['none', 'round', 'square'];
+const EARRINGS = ['none', 'studs', 'hoops'];
+const MOUTHS = ['smile', 'grin', 'calm'];
+const SHIRTS = ['#2f5d8a', '#b43a2e', '#3c7a4e', '#d08a1e', '#6b4a8a', '#2d2a26', '#e7e1d6', '#0e8a8a'];
+const BACKS = ['#ffd9b0', '#cfe8d8', '#d3defa', '#f9d3de', '#e6dcf8', '#fbe7a7', '#e9e4da', '#ffc9a8'];
+const WORDS = { crop: 'Short', afro: 'Afro', braids: 'Braids', locs: 'Locs', bun: 'Bun', bald: 'Bald', wrap: 'Head wrap', plain: 'Plain', stripes: 'Stripes', dots: 'Dots', zigzag: 'Zigzag', none: 'None', moustache: 'Moustache', beard: 'Beard', round: 'Round', square: 'Square', studs: 'Studs', hoops: 'Hoops', smile: 'Smile', grin: 'Big smile', calm: 'Calm' };
+
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
-function look(p) {
-  const h = hash(p.id), age = p.birthYear ? (p.deceased && p.deathYear ? p.deathYear : thisYear) - p.birthYear : 40;
-  const elder = age >= 60;
+function autoLook(p) {
+  const h = hash(p.id), age = p.birthYear ? (p.deceased && p.deathYear ? p.deathYear : thisYear) - p.birthYear : 40, elder = age >= 60;
   return {
-    skin: ['#5b3a25', '#6d4530', '#7b5236', '#8c5f3e', '#4b2f1f', '#9a6a46'][h % 6],
-    bg: ['#ffd9b0', '#cfe8d8', '#d3defa', '#f9d3de', '#e6dcf8', '#fbe7a7'][(h >>> 3) % 6],
-    shirt: ['#2f5d8a', '#b43a2e', '#3c7a4e', '#d08a1e', '#6b4a8a', '#2d2a26'][(h >>> 6) % 6],
-    wrap: ['#d7262e', '#ef7d00', '#1666b0', '#2e9b4f', '#7b3fa0'][(h >>> 9) % 5],
-    hair: elder ? '#cfc9c0' : '#1d1512',
-    style: p.sex === 'f' ? ['wrap', 'puff', 'crop'][(h >>> 12) % 3] : elder && (h >>> 12) % 2 ? 'bald' : 'crop',
-    beard: p.sex === 'm' && (h >>> 15) % 3 === 0,
-    glasses: elder && (h >>> 17) % 2 === 0,
+    skin: SKINS[4 + h % 6],
+    hair: p.sex === 'f' ? ['wrap', 'afro', 'braids', 'crop'][(h >>> 12) % 4] : elder && (h >>> 12) % 2 ? 'bald' : 'crop',
+    hairColour: elder ? HAIR_COLOURS[3] : HAIR_COLOURS[0],
+    wrapColour: WRAPS[(h >>> 9) % WRAPS.length],
+    pattern: (h >>> 20) % 2 ? 'stripes' : 'plain',
+    facial: p.sex === 'm' && (h >>> 15) % 3 === 0 ? 'beard' : 'none',
+    glasses: elder && (h >>> 17) % 2 === 0 ? 'round' : 'none',
+    earrings: p.sex === 'f' && (h >>> 22) % 2 ? 'studs' : 'none',
+    mouth: 'smile',
+    shirt: SHIRTS[(h >>> 6) % SHIRTS.length],
+    back: BACKS[(h >>> 3) % BACKS.length],
   };
 }
+const lookOf = (p) => ({ ...autoLook(p), ...(p.look || {}) });
+
 const photos = {};
-function drawAvatar(ctx, p, r) {
-  const L = look(p);
+function photoImg(src) { return photos[src] || (photos[src] = Object.assign(new Image(), { src })); }
+function drawAvatar(ctx, p, r, L = lookOf(p), photo = p.photo) {
   ctx.save();
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.clip();
-  if (p.photo) {
-    const img = photos[p.id] || (photos[p.id] = Object.assign(new Image(), { src: p.photo }));
-    if (img.complete) { ctx.drawImage(img, -r, -r, r * 2, r * 2); ctx.restore(); return; }
-  }
-  ctx.fillStyle = L.bg; ctx.fillRect(-r, -r, r * 2, r * 2);
-  const s = r / 50;
-  ctx.scale(s, s);
-  const el = (x, y, rx, ry, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); };
-  el(0, 62, 40, 30, L.shirt);
-  ctx.fillStyle = L.skin; ctx.fillRect(-9, 18, 18, 18);
-  if (L.style === 'puff') el(0, -14, 33, 30, L.hair);
-  el(-25, 2, 6, 8, L.skin); el(25, 2, 6, 8, L.skin);
-  el(0, 0, 24, 28, L.skin);
-  if (L.style === 'crop') { ctx.fillStyle = L.hair; ctx.beginPath(); ctx.ellipse(0, -6, 25, 24, 0, Math.PI, 0); ctx.lineTo(25, -2); ctx.quadraticCurveTo(0, -16, -25, -2); ctx.fill(); }
-  if (L.style === 'bald') { el(-22, -4, 5, 9, L.hair); el(22, -4, 5, 9, L.hair); }
-  if (L.style === 'wrap') {
-    ctx.fillStyle = L.wrap; ctx.beginPath(); ctx.ellipse(0, -12, 29, 22, 0, Math.PI, 0); ctx.lineTo(27, -6); ctx.quadraticCurveTo(0, -16, -27, -6); ctx.fill();
-    el(14, -32, 11, 8, L.wrap);
-    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-22, -16); ctx.quadraticCurveTo(0, -26, 22, -16); ctx.stroke();
-  }
-  if (L.beard) { ctx.fillStyle = L.hair; ctx.beginPath(); ctx.moveTo(-20, 8); ctx.quadraticCurveTo(0, 40, 20, 8); ctx.quadraticCurveTo(0, 20, -20, 8); ctx.fill(); }
-  el(-9, 0, 3, 3.6, '#16100c'); el(9, 0, 3, 3.6, '#16100c');
-  ctx.strokeStyle = '#16100c'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(0, 9, 7, .2 * Math.PI, .8 * Math.PI); ctx.stroke();
-  if (L.glasses) { ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-9, 0, 7, 0, Math.PI * 2); ctx.moveTo(16, 0); ctx.arc(9, 0, 7, 0, Math.PI * 2); ctx.moveTo(-2, 0); ctx.lineTo(2, 0); ctx.stroke(); }
+  if (photo) { const img = photoImg(photo); if (img.complete && img.naturalWidth) { ctx.drawImage(img, -r, -r, r * 2, r * 2); ctx.restore(); return; } }
+  ctx.fillStyle = L.back; ctx.fillRect(-r, -r, r * 2, r * 2);
+  ctx.scale(r / 50, r / 50);
+  drawFace(ctx, L);
   ctx.restore();
 }
+function drawFace(ctx, L) {
+  const el = (x, y, rx, ry, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); };
+  const hc = L.hairColour;
+  if (L.hair === 'afro') el(0, -12, 37, 33, hc);
+  if (L.hair === 'bun') el(0, -36, 13, 11, hc);
+  if (L.hair === 'braids') for (const sx of [-1, 1]) for (let i = 0; i < 7; i++) el(sx * (23 + i * 1.4), -4 + i * 7.5, 5.8, 5.2, hc);
+  if (L.hair === 'locs') { ctx.fillStyle = hc; for (let i = 0; i < 8; i++) { const x = -31 + i * 8.9, h = 50 - Math.abs(i - 3.5) * 3; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 3.6, -20, 7.2, h, 3.6) : ctx.rect(x - 3.6, -20, 7.2, h); ctx.fill(); } }
+  el(0, 62, 40, 30, L.shirt);
+  ctx.fillStyle = L.skin; ctx.fillRect(-9, 18, 18, 18);
+  el(-25, 2, 6, 8, L.skin); el(25, 2, 6, 8, L.skin);
+  el(0, 0, 24, 28, L.skin);
+  if (['crop', 'afro', 'braids', 'locs', 'bun'].includes(L.hair)) { ctx.fillStyle = hc; ctx.beginPath(); ctx.ellipse(0, -6, 25, 24, 0, Math.PI, 0); ctx.lineTo(25, -2); ctx.quadraticCurveTo(0, -16, -25, -2); ctx.fill(); }
+  if (L.hair === 'bald') { el(-22, -4, 5, 9, hc); el(22, -4, 5, 9, hc); }
+  if (L.hair === 'wrap') {
+    const path = () => { ctx.beginPath(); ctx.ellipse(0, -12, 29, 22, 0, Math.PI, 0); ctx.lineTo(27, -6); ctx.quadraticCurveTo(0, -16, -27, -6); ctx.closePath(); ctx.moveTo(25, -32); ctx.ellipse(14, -32, 11, 8, 0, 0, Math.PI * 2); };
+    ctx.fillStyle = L.wrapColour; path(); ctx.fill();
+    ctx.save(); path(); ctx.clip();
+    ctx.strokeStyle = ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2.6;
+    if (L.pattern === 'stripes') for (let x = -70; x < 50; x += 8) { ctx.beginPath(); ctx.moveTo(x, -46); ctx.lineTo(x + 30, 0); ctx.stroke(); }
+    if (L.pattern === 'dots') for (let j = 0; j < 7; j++) for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.arc(-32 + i * 7 + (j % 2) * 3.5, -44 + j * 7, 1.7, 0, Math.PI * 2); ctx.fill(); }
+    if (L.pattern === 'zigzag') for (let j = 0; j < 6; j++) { ctx.beginPath(); for (let i = 0; i < 12; i++) ctx.lineTo(-33 + i * 6, -42 + j * 8 + (i % 2 ? 3 : -3)); ctx.stroke(); }
+    ctx.restore();
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,.22)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, 3, 3, .15 * Math.PI, .85 * Math.PI); ctx.stroke();
+  el(-9, -2, 3, 3.6, '#16100c'); el(9, -2, 3, 3.6, '#16100c');
+  if (L.facial === 'beard') { ctx.fillStyle = hc; ctx.beginPath(); ctx.moveTo(-21, 4); ctx.quadraticCurveTo(-18, 34, 0, 30); ctx.quadraticCurveTo(18, 34, 21, 4); ctx.quadraticCurveTo(14, 18, 0, 17); ctx.quadraticCurveTo(-14, 18, -21, 4); ctx.fill(); }
+  if (L.facial !== 'none') { ctx.strokeStyle = hc; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.moveTo(-8, 8.5); ctx.quadraticCurveTo(0, 4, 8, 8.5); ctx.stroke(); }
+  ctx.strokeStyle = '#16100c'; ctx.lineWidth = 2.4;
+  if (L.mouth === 'smile') { ctx.beginPath(); ctx.arc(0, 9, 7, .2 * Math.PI, .8 * Math.PI); ctx.stroke(); }
+  if (L.mouth === 'calm') { ctx.beginPath(); ctx.arc(0, 6, 7, .35 * Math.PI, .65 * Math.PI); ctx.stroke(); }
+  if (L.mouth === 'grin') { ctx.fillStyle = '#3a1a12'; ctx.beginPath(); ctx.moveTo(-8, 10); ctx.quadraticCurveTo(0, 22, 8, 10); ctx.closePath(); ctx.fill(); el(0, 11, 6, 1.8, '#fff'); }
+  if (L.earrings === 'studs') { el(-25, 9, 2.6, 2.6, '#e2b43c'); el(25, 9, 2.6, 2.6, '#e2b43c'); }
+  if (L.earrings === 'hoops') { ctx.strokeStyle = '#e2b43c'; ctx.lineWidth = 2.2; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * 25, 13, 4.5, 0, Math.PI * 2); ctx.stroke(); } }
+  ctx.strokeStyle = '#16100c'; ctx.lineWidth = 2;
+  if (L.glasses === 'round') { ctx.beginPath(); ctx.arc(-9, -2, 7, 0, Math.PI * 2); ctx.moveTo(16, -2); ctx.arc(9, -2, 7, 0, Math.PI * 2); ctx.moveTo(-2, -2); ctx.lineTo(2, -2); ctx.stroke(); }
+  if (L.glasses === 'square') { ctx.beginPath(); ctx.rect(-16, -7, 13, 10); ctx.rect(3, -7, 13, 10); ctx.moveTo(-3, -3); ctx.lineTo(3, -3); ctx.stroke(); }
+}
 
-/* ---------- layout: dagre gives each person a home spot ---------- */
-const NW = 120, NH = 128;
+/* ---------- layout: dagre gives everyone a home spot ---------- */
+const NW = 120, NH = 128, R = 36;
+function seating() {
+  const memo = new Map();
+  const depth = (id, seen = new Set()) => { if (memo.has(id)) return memo.get(id); if (seen.has(id)) return 0; seen.add(id); const d = Math.max(0, ...P(id).parents.map((x) => 1 + depth(x, seen))); memo.set(id, d); return d; };
+  const byAge = (x, y) => (x.birthYear || 9999) - (y.birthYear || 9999);
+  const order = [], done = new Set(), put = (id) => { if (!done.has(id)) { done.add(id); order.push(id); } };
+  for (const p of everyone().sort((x, y) => depth(x.id) - depth(y.id) || byAge(x, y))) {
+    if (done.has(p.id)) continue;
+    const mates = partnersOf(p.id).map(P).filter((x) => !done.has(x.id)).sort(byAge);
+    if (mates.length > 1) put(mates.shift().id);
+    put(p.id); mates.forEach((x) => put(x.id));
+  }
+  return order;
+}
 function layout() {
   let best = null, seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const order = ['wanjiru', 'kamau', 'nyambura', ...all.map((p) => p.id).filter((id) => !['wanjiru', 'kamau', 'nyambura'].includes(id))];
-  for (let t = 0; t < 16; t++) {
+  const order = seating(), tries = order.length > 60 ? 4 : 16;
+  for (let t = 0; t < tries; t++) {
     const g = new dagre.graphlib.Graph();
     g.setGraph({ rankdir: 'TB', nodesep: 34, ranksep: 46, marginx: 0, marginy: 0 });
     g.setDefaultEdgeLabel(() => ({}));
@@ -183,58 +276,72 @@ function layout() {
   }
   return best.g;
 }
-const g = layout();
-const R = 36;
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const bodies = all.map((p, i) => {
-  const n = g.node(p.id);
-  return { p, hx: n.x, hy: n.y - 14, x: n.x, y: reduce ? n.y - 14 : n.y - 14 - 520 - (i % 4) * 60, vx: 0, vy: 0 };
-});
-const B = Object.fromEntries(bodies.map((b) => [b.p.id, b]));
 
-/* ---------- cords: chains of points pulled by gravity ---------- */
-const pts = [], sticks = [], cords = [];
-const point = (x, y, pin) => { const q = { x, y, px: x, py: y, pin }; pts.push(q); return q; };
-function cord(a, b, slack, kind, extra = 0) {
-  const ax = a.pin ? a.pin.hx : a.x, ay = a.pin ? a.pin.hy : a.y, bx = b.pin ? b.pin.hx : b.x, by = b.pin ? b.pin.hy : b.y;
-  const len = Math.hypot(bx - ax, by - ay) * slack + extra, n = Math.max(6, Math.round(len / 16)), seg = len / n;
-  const chain = [a];
-  for (let i = 1; i < n; i++) chain.push(point(ax + (bx - ax) * i / n, ay + (by - ay) * i / n));
-  chain.push(b);
-  for (let i = 0; i < n; i++) sticks.push({ a: chain[i], b: chain[i + 1], len: seg });
-  cords.push({ chain, kind });
-  return chain;
+/* ---------- bodies and cords ---------- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const B = {};
+let bodies = [], pts = [], sticks = [], cords = [], knots = [], links = [];
+function rebuild(spawn) {
+  derive();
+  const g = layout();
+  everyone().forEach((p, i) => {
+    const n = g.node(p.id);
+    if (!B[p.id]) {
+      const s = spawn && spawn.id === p.id ? spawn : { x: n.x, y: reduce ? n.y - 14 : n.y - 600 - (i % 4) * 60 };
+      B[p.id] = { x: s.x, y: s.y, vx: 0, vy: spawn && spawn.id === p.id ? -500 : 0 };
+    }
+    Object.assign(B[p.id], { p, hx: n.x, hy: n.y - 14 });
+  });
+  Object.keys(B).forEach((id) => { if (!P(id)) delete B[id]; });
+  bodies = Object.values(B);
+  pts = []; sticks = []; cords = []; knots = []; links = [];
+  const point = (x, y, pin, skip) => { const q = { x, y, px: x, py: y, pin, skip }; pts.push(q); return q; };
+  const cord = (a, b, slack, kind, extra, skip) => {
+    // Lengths come from where the ends sit when the family is tidy, not from where they are right now.
+    const ax = a.pin ? a.pin.hx : a.hx, ay = a.pin ? a.pin.hy : a.hy, bx = b.pin ? b.pin.hx : b.hx, by = b.pin ? b.pin.hy : b.hy;
+    const len = Math.hypot(bx - ax, by - ay) * slack + extra, n = Math.max(6, Math.round(len / 16)), seg = len / n;
+    // New cords start where their ends are now, then fall into shape.
+    const sx = a.x, sy = a.y, ex = b.x, ey = b.y;
+    const chain = [a];
+    for (let i = 1; i < n; i++) chain.push(point(sx + (ex - sx) * i / n, sy + (ey - sy) * i / n, null, skip));
+    chain.push(b);
+    for (let i = 0; i < n; i++) sticks.push({ a: chain[i], b: chain[i + 1], len: seg });
+    cords.push({ chain, kind, u: null });
+    return chain;
+  };
+  for (const u of U) {
+    const skip = new Set([...u.partners, ...u.children].map((id) => B[id]));
+    const pin = (id) => point(B[id].x, B[id].y, B[id], skip);
+    let top;
+    if (u.partners.length === 2) {
+      // Partners hang a deep loop between them; their children hang from its knot.
+      const chain = cord(pin(u.partners[0]), pin(u.partners[1]), 1.1, 'pair', 110, skip);
+      cords[cords.length - 1].u = u;
+      top = chain[Math.floor(chain.length / 2)];
+      const A = B[u.partners[0]], Z = B[u.partners[1]], half = Math.hypot(Z.hx - A.hx, Z.hy - A.hy) / 2;
+      const loop = (Math.hypot(Z.hx - A.hx, Z.hy - A.hy) * 1.1 + 110) / 2;
+      top.hx = (A.hx + Z.hx) / 2; top.hy = (A.hy + Z.hy) / 2 + Math.sqrt(Math.max(0, loop * loop - half * half)) * .9;
+      knots.push(top);
+    } else top = pin(u.partners[0]);
+    for (const c of u.children) { cord(top, pin(c), 1.08, 'child', 0, skip); cords[cords.length - 1].u = u; }
+    for (const a of u.partners) for (const c of u.children) links.push([B[a], B[c]]);
+    if (u.partners.length === 2) links.push([B[u.partners[0]], B[u.partners[1]]]);
+  }
+  links.forEach((l) => l.push(Math.hypot(l[0].hx - l[1].hx, l[0].hy - l[1].hy) * 1.05));
 }
-const pinTo = (b) => point(b.x, b.y, b);
-const knots = [];
-U.forEach((u) => {
-  let top;
-  if (u.partners.length === 2) {
-    // Partners hang a deep loop between them, so the knot their children hang from sits below their name tags.
-    const chain = cord(pinTo(B[u.partners[0]]), pinTo(B[u.partners[1]]), 1.1, 'pair', 110);
-    top = chain[Math.floor(chain.length / 2)];
-    knots.push(top);
-  } else top = pinTo(B[u.partners[0]]);
-  u.children.forEach((c) => cord(top, pinTo(B[c]), 1.08, 'child'));
-});
-const links = [];
-U.forEach((u) => {
-  const ids = [...u.partners, ...u.children];
-  u.partners.forEach((a) => u.children.forEach((c) => links.push([B[a], B[c]])));
-  if (u.partners.length === 2) links.push([B[u.partners[0]], B[u.partners[1]]]);
-  void ids;
-});
-links.forEach((l) => { l.push(Math.hypot(l[0].hx - l[1].hx, l[0].hy - l[1].hy) * 1.05); });
 
 /* ---------- simulation ---------- */
-const GRAV = 1500, DT = 1 / 60;
-const K = 70, C = reduce ? 18 : 8.5, KL = 26;
-let dragging = null;
-function step() {
+const GRAV = 1500, DT = 1 / 60, K = 70, C = reduce ? 18 : 8.5, KL = 26, GAP = 2 * R + 18;
+let dragging = null, tidyUntil = 0;
+function untangle(jolt) {
+  tidyUntil = performance.now() + 2600;
+  if (jolt && !reduce) for (const b of bodies) { b.vx += (Math.random() - .5) * 700; b.vy -= 250 + Math.random() * 450; }
+}
+function step(tidying) {
   for (const b of bodies) {
     if (b === dragging) continue;
-    b.vx += (K * (b.hx - b.x) - C * b.vx) * DT;
-    b.vy += (K * (b.hy - b.y) - C * b.vy) * DT;
+    if (tidying) { b.vx += (K * (b.hx - b.x) - C * b.vx) * DT; b.vy += (K * (b.hy - b.y) - C * b.vy) * DT; }
+    else { b.vx -= b.vx * 6 * DT; b.vy -= b.vy * 6 * DT; }
   }
   for (const [a, b, rest] of links) {
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
@@ -244,45 +351,75 @@ function step() {
     if (b !== dragging) { b.vx -= dx * f; b.vy -= dy * f; }
   }
   for (const b of bodies) if (b !== dragging) { b.x += b.vx * DT; b.y += b.vy * DT; }
+  if (!tidying) {
+    // People bump into each other instead of overlapping.
+    for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
+      const a = bodies[i], b = bodies[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+      if (d >= GAP || d < .01) continue;
+      const push = (GAP - d) / d;
+      if (a === dragging) { b.x += dx * push; b.y += dy * push; }
+      else if (b === dragging) { a.x -= dx * push; a.y -= dy * push; }
+      else { a.x -= dx * push / 2; a.y -= dy * push / 2; b.x += dx * push / 2; b.y += dy * push / 2; }
+    }
+  }
   for (const q of pts) {
     if (q.pin) { q.x = q.px = q.pin.x; q.y = q.py = q.pin.y; continue; }
     const vx = (q.x - q.px) * .985, vy = (q.y - q.py) * .985;
-    q.px = q.x; q.py = q.y;
-    q.x += vx; q.y += vy + GRAV * DT * DT;
+    q.px = q.x; q.py = q.y; q.x += vx; q.y += vy + GRAV * DT * DT;
   }
   for (let it = 0; it < 14; it++) {
     for (const s of sticks) {
-      const { a, b } = s, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, diff = (d - s.len) / d;
-      if (a.pin && b.pin) continue;
+      const { a, b } = s; if (a.pin && b.pin) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, diff = (d - s.len) / d;
       if (a.pin) { b.x -= dx * diff; b.y -= dy * diff; }
       else if (b.pin) { a.x += dx * diff; a.y += dy * diff; }
       else { a.x += dx * diff / 2; a.y += dy * diff / 2; b.x -= dx * diff / 2; b.y -= dy * diff / 2; }
+    }
+    // Cords catch on other people's faces, so dragging someone through the family tangles it.
+    if (!tidying && (it === 4 || it === 9 || it === 13)) {
+      for (const q of pts) {
+        if (q.pin) continue;
+        for (const b of bodies) {
+          if (q.skip && q.skip.has(b)) continue;
+          const dx = q.x - b.x, dy = q.y - b.y, d = Math.hypot(dx, dy), min = R + 6;
+          if (d < min && d > .01) { q.x = b.x + dx / d * min; q.y = b.y + dy / d * min; }
+        }
+      }
     }
   }
 }
 
 /* ---------- drawing ---------- */
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-let cam = { x: 0, y: 0, k: 1 }, camGoal = null, selected = null;
+let cam = { x: 0, y: 0, k: 1 }, camGoal = null, selected = null, pull = null;
+const FONT = '-apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif';
 function size() { const d = devicePixelRatio || 1; cv.width = innerWidth * d; cv.height = innerHeight * d; }
 function smooth(chain) {
   ctx.beginPath(); ctx.moveTo(chain[0].x, chain[0].y);
   for (let i = 1; i < chain.length - 1; i++) ctx.quadraticCurveTo(chain[i].x, chain[i].y, (chain[i].x + chain[i + 1].x) / 2, (chain[i].y + chain[i + 1].y) / 2);
   const z = chain[chain.length - 1]; ctx.lineTo(z.x, z.y);
 }
-function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function pill(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+const knob = (b) => ({ x: b.x + R * .8, y: b.y + R * .8 });
+function pullInfo() {
+  const from = pull.from, dx = pull.x - from.x, dy = pull.y - from.y, p = from.p;
+  if (Math.hypot(dx, dy) < R * 1.9) return { kind: null, text: 'Pull further' };
+  const kind = dy < -Math.abs(dx) * .7 ? 'parent' : dy > Math.abs(dx) * .7 ? 'child' : 'partner';
+  if (kind === 'parent' && p.parents.length >= 2) return { kind: null, text: first(p) + ' has two parents already' };
+  return { kind, text: `${first(p)}'s new ${kind}` };
+}
 function draw() {
   const d = devicePixelRatio || 1;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#f5efe4'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(d * cam.k, 0, 0, d * cam.k, d * cam.x, d * cam.y);
-  const near = selected ? new Set([selected, ...P[selected].parents, ...childrenOf(selected), ...partnersOf(selected)]) : null;
+  const sel = selected && P(selected);
+  const near = sel ? new Set([selected, ...sel.parents, ...childrenOf(selected), ...partnersOf(selected)]) : null;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const c of cords) {
-    const ends = [c.chain[0].pin, c.chain[c.chain.length - 1].pin].filter(Boolean).map((b) => b.p.id);
-    const lit = !near || ends.every((id) => near.has(id)) && ends.includes(selected) || (c.kind === 'child' && !c.chain[0].pin && ends.includes(selected));
-    ctx.globalAlpha = lit ? 1 : .25;
-    smooth(c.chain); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(60,40,20,.18)'; ctx.lineWidth = 7; ctx.save(); ctx.translate(2, 4); ctx.stroke(); ctx.restore();
+    const lit = !near || (c.u && (c.u.partners.includes(selected) || (c.kind === 'child' && c.chain[c.chain.length - 1].pin.p.id === selected)));
+    ctx.globalAlpha = lit ? 1 : .22;
+    smooth(c.chain); ctx.strokeStyle = 'rgba(60,40,20,.16)'; ctx.lineWidth = 7; ctx.save(); ctx.translate(2, 4); ctx.stroke(); ctx.restore();
     smooth(c.chain); ctx.strokeStyle = '#7a5434'; ctx.lineWidth = 5; ctx.stroke();
     ctx.strokeStyle = '#b58a5c'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 6]); ctx.stroke(); ctx.setLineDash([]);
   }
@@ -290,61 +427,85 @@ function draw() {
   for (const k of knots) { ctx.fillStyle = '#7a5434'; ctx.beginPath(); ctx.arc(k.x, k.y, 6, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#b58a5c'; ctx.beginPath(); ctx.arc(k.x - 1.5, k.y - 1.5, 2.2, 0, Math.PI * 2); ctx.fill(); }
   const order = [...bodies].sort((a, b) => (a === dragging) - (b === dragging) || (a.p.id === selected) - (b.p.id === selected));
   for (const b of order) {
-    const p = b.p, dim = near && !near.has(p.id);
-    ctx.globalAlpha = dim ? .4 : 1;
-    const lift = b === dragging ? 1.12 : 1, rr2 = R * lift;
-    ctx.fillStyle = 'rgba(60,40,20,.16)'; ctx.beginPath(); ctx.ellipse(b.x, b.y + rr2 + 8, rr2 * .8, 7, 0, 0, Math.PI * 2); ctx.fill();
+    const p = b.p;
+    ctx.globalAlpha = near && !near.has(p.id) ? .4 : 1;
+    const r = R * (b === dragging ? 1.12 : 1);
+    ctx.fillStyle = 'rgba(60,40,20,.16)'; ctx.beginPath(); ctx.ellipse(b.x, b.y + r + 8, r * .8, 7, 0, 0, Math.PI * 2); ctx.fill();
     ctx.save(); ctx.translate(b.x, b.y);
     ctx.fillStyle = p.id === selected ? '#ff6a2b' : '#fff';
-    ctx.beginPath(); ctx.arc(0, 0, rr2 + 5, 0, Math.PI * 2); ctx.fill();
-    drawAvatar(ctx, p, rr2);
-    if (p.deceased) { ctx.fillStyle = 'rgba(245,239,228,.35)'; ctx.beginPath(); ctx.arc(0, 0, rr2, 0, Math.PI * 2); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(0, 0, r + 5, 0, Math.PI * 2); ctx.fill();
+    drawAvatar(ctx, p, r);
+    if (p.deceased) { ctx.fillStyle = 'rgba(245,239,228,.35)'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
-    ctx.font = '700 15px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif';
-    const nw = ctx.measureText(name(p)).width;
-    ctx.font = '400 13px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif';
-    const yw = ctx.measureText(years(p)).width, bw = Math.max(nw, yw) + 20, by = b.y + rr2 + 12;
-    ctx.fillStyle = '#fff'; rr(b.x - bw / 2, by, bw, 42, 12); ctx.fill();
-    ctx.fillStyle = '#1f1b17'; ctx.textAlign = 'center';
-    ctx.font = '700 15px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif'; ctx.fillText(name(p), b.x, by + 18);
-    ctx.fillStyle = '#6f665c'; ctx.font = '400 13px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif'; ctx.fillText(years(p), b.x, by + 34);
-    if (p.id === ME) {
-      ctx.fillStyle = '#ff6a2b'; rr(b.x - 22, b.y - rr2 - 22, 44, 20, 10); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.font = '700 12px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif'; ctx.fillText('You', b.x, b.y - rr2 - 8);
+    ctx.textAlign = 'center';
+    ctx.font = '700 15px ' + FONT; const nw = ctx.measureText(name(p)).width;
+    ctx.font = '400 13px ' + FONT; const yw = ctx.measureText(years(p)).width;
+    const bw = Math.max(nw, yw) + 20, by = b.y + r + 12, bh = years(p) ? 42 : 28;
+    ctx.fillStyle = '#fff'; pill(b.x - bw / 2, by, bw, bh, 12); ctx.fill();
+    ctx.fillStyle = '#1f1b17'; ctx.font = '700 15px ' + FONT; ctx.fillText(name(p), b.x, by + 19);
+    ctx.fillStyle = '#6f665c'; ctx.font = '400 13px ' + FONT; ctx.fillText(years(p), b.x, by + 35);
+    if (p.id === data.me) {
+      ctx.fillStyle = '#ff6a2b'; pill(b.x - 22, b.y - r - 22, 44, 20, 10); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '700 12px ' + FONT; ctx.fillText('You', b.x, b.y - r - 8);
     }
   }
   ctx.globalAlpha = 1;
+  if (pull) {
+    const f = pull.from, info = pullInfo(), dist = Math.hypot(pull.x - f.x, pull.y - f.y);
+    ctx.strokeStyle = info.kind ? '#ff6a2b' : '#b9ab98'; ctx.lineWidth = Math.max(2.5, 7 - dist / 90);
+    ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(pull.x, pull.y); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(pull.x, pull.y, R, 0, Math.PI * 2); ctx.fill();
+    ctx.setLineDash([6, 6]); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(pull.x, pull.y, R, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = info.kind ? '#ff6a2b' : '#b9ab98'; ctx.font = '700 30px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('+', pull.x, pull.y + 10);
+    ctx.font = '700 15px ' + FONT; const tw = ctx.measureText(info.text).width + 24;
+    ctx.fillStyle = info.kind ? '#1f1b17' : '#6f665c'; pill(pull.x - tw / 2, pull.y - R - 44, tw, 32, 16); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(info.text, pull.x, pull.y - R - 23);
+  } else if (sel && B[selected]) {
+    const k = knob(B[selected]);
+    ctx.fillStyle = 'rgba(60,40,20,.2)'; ctx.beginPath(); ctx.arc(k.x + 1, k.y + 3, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff6a2b'; ctx.beginPath(); ctx.arc(k.x, k.y, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(k.x - 6, k.y); ctx.lineTo(k.x + 6, k.y); ctx.moveTo(k.x, k.y - 6); ctx.lineTo(k.x, k.y + 6); ctx.stroke();
+  }
 }
 
 /* ---------- camera ---------- */
-function bounds() {
+function bounds(home) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const b of bodies) { x0 = Math.min(x0, b.hx - 80); x1 = Math.max(x1, b.hx + 80); y0 = Math.min(y0, b.hy - 70); y1 = Math.max(y1, b.hy + 100); }
+  for (const b of bodies) { const x = home ? b.hx : b.x, y = home ? b.hy : b.y; x0 = Math.min(x0, x - 80); x1 = Math.max(x1, x + 80); y0 = Math.min(y0, y - 70); y1 = Math.max(y1, y + 100); }
   return { x0, y0, x1, y1 };
 }
-function fitGoal() {
-  const r = bounds(), top = 90, bottom = 80, k = Math.min(innerWidth / (r.x1 - r.x0), (innerHeight - top - bottom) / (r.y1 - r.y0), 1.25);
+function fitGoal(home) {
+  const r = bounds(home), top = 100, bottom = 80, k = Math.min(innerWidth / (r.x1 - r.x0), (innerHeight - top - bottom) / (r.y1 - r.y0), 1.25);
   return { k, x: (innerWidth - (r.x0 + r.x1) * k) / 2, y: top + (innerHeight - top - bottom - (r.y1 - r.y0) * k) / 2 - r.y0 * k };
 }
 function focusGoal(b) {
   // Centre the person in the space left above the card.
-  const k = Math.max(cam.k, Math.min(1.1, innerWidth / 360)), free = innerHeight - Math.min(sheet.offsetHeight, innerHeight * .72);
-  return { k, x: innerWidth / 2 - b.hx * k, y: Math.max(110, free / 2) - b.hy * k };
+  const k = Math.max(cam.k, Math.min(1.1, innerWidth / 360)), free = innerHeight - Math.min(sheet.offsetHeight, innerHeight * .74);
+  return { k, x: innerWidth / 2 - b.x * k, y: Math.max(120, free / 2) - b.y * k };
 }
 const toWorld = (sx, sy) => ({ x: (sx - cam.x) / cam.k, y: (sy - cam.y) / cam.k });
 
 /* ---------- touch and mouse ---------- */
 const ptrs = new Map();
-let gesture = null, hintGone = false, pinch = null;
-function hideHint() { if (!hintGone) { hintGone = true; document.getElementById('hint').style.opacity = 0; } }
+let gesture = null, pinch = null;
 cv.addEventListener('pointerdown', (e) => {
   cv.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   camGoal = null;
-  if (ptrs.size === 2) { if (dragging) { dragging = null; } gesture = { type: 'pinch' }; pinch = null; return; }
+  if (ptrs.size === 2) { dragging = null; pull = null; gesture = { type: 'pinch' }; pinch = null; return; }
   const w = toWorld(e.clientX, e.clientY);
+  const base = { sx: e.clientX, sy: e.clientY, moved: 0, last: { x: e.clientX, y: e.clientY } };
+  if (selected && B[selected]) {
+    const k = knob(B[selected]);
+    if (Math.hypot(k.x - w.x, k.y - w.y) < 24) {
+      gesture = { type: 'pull', ...base };
+      pull = { from: B[selected], x: w.x, y: w.y };
+      hideSheet();
+      return;
+    }
+  }
   const hit = [...bodies].reverse().find((b) => Math.hypot(b.x - w.x, b.y - w.y) < R + 10);
-  gesture = { type: hit ? 'drag' : 'pan', body: hit, sx: e.clientX, sy: e.clientY, moved: 0, t: performance.now(), last: { x: e.clientX, y: e.clientY }, off: hit ? { x: hit.x - w.x, y: hit.y - w.y } : null };
+  gesture = { type: hit ? 'drag' : 'pan', body: hit, off: hit ? { x: hit.x - w.x, y: hit.y - w.y } : null, ...base };
   if (hit) { dragging = hit; hit.vx = hit.vy = 0; cv.classList.add('drag'); }
 });
 cv.addEventListener('pointermove', (e) => {
@@ -353,14 +514,15 @@ cv.addEventListener('pointermove', (e) => {
   if (!gesture) return;
   if (gesture.type === 'pinch' && ptrs.size === 2) {
     const [a, b] = [...ptrs.values()], now = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    if (pinch) { const f = now.d / pinch.d, k = Math.min(2.5, Math.max(.25, cam.k * f)); cam.x = now.x - (pinch.x - cam.x) * (k / cam.k); cam.y = now.y - (pinch.y - cam.y) * (k / cam.k); cam.k = k; }
+    if (pinch) { const k = Math.min(2.5, Math.max(.25, cam.k * now.d / pinch.d)); cam.x = now.x - (pinch.x - cam.x) * (k / cam.k); cam.y = now.y - (pinch.y - cam.y) * (k / cam.k); cam.k = k; }
     pinch = now; return;
   }
   gesture.moved += Math.abs(e.clientX - gesture.last.x) + Math.abs(e.clientY - gesture.last.y);
+  const w = toWorld(e.clientX, e.clientY);
+  if (gesture.type === 'pull') { pull.x = w.x; pull.y = w.y; }
   if (gesture.type === 'pan') { cam.x += e.clientX - gesture.last.x; cam.y += e.clientY - gesture.last.y; }
   if (gesture.type === 'drag' && gesture.moved > 4) {
-    hideHint();
-    const w = toWorld(e.clientX, e.clientY), b = gesture.body, nx = w.x + gesture.off.x, ny = w.y + gesture.off.y;
+    const b = gesture.body, nx = w.x + gesture.off.x, ny = w.y + gesture.off.y;
     b.vx = (nx - b.x) / DT * .5; b.vy = (ny - b.y) / DT * .5; b.x = nx; b.y = ny;
   }
   gesture.last = { x: e.clientX, y: e.clientY };
@@ -370,11 +532,19 @@ function up(e) {
   ptrs.delete(e.pointerId);
   if (ptrs.size) return;
   cv.classList.remove('drag');
-  const gst = gesture; gesture = null;
+  const g = gesture; gesture = null;
   if (dragging) { dragging.vx = Math.max(-2500, Math.min(2500, dragging.vx)); dragging.vy = Math.max(-2500, Math.min(2500, dragging.vy)); }
   dragging = null;
-  if (!gst || gst.type === 'pinch' || e.type === 'pointercancel') return;
-  if (gst.moved < 8) gst.body ? open(gst.body.p.id) : close();
+  if (!g || g.type === 'pinch') return;
+  if (g.type === 'pull') {
+    const info = pullInfo(), at = { x: pull.x, y: pull.y }, from = pull.from.p.id;
+    pull = null;
+    if (e.type === 'pointercancel' || !info.kind) { if (info.text !== 'Pull further') toast(info.text); openCard(from); return; }
+    openNew(from, info.kind, at);
+    return;
+  }
+  if (e.type === 'pointercancel') return;
+  if (g.moved < 8) g.body ? openCard(g.body.p.id) : closeSheet();
 }
 cv.addEventListener('pointerup', up);
 cv.addEventListener('pointercancel', up);
@@ -384,49 +554,187 @@ cv.addEventListener('wheel', (e) => {
   cam.x = e.clientX - (e.clientX - cam.x) * (k / cam.k); cam.y = e.clientY - (e.clientY - cam.y) * (k / cam.k); cam.k = k;
 }, { passive: false });
 
-/* ---------- the card that slides up ---------- */
-const sheet = document.getElementById('sheet'), body = document.getElementById('sheetBody'), dock = document.getElementById('dock');
-function faceCanvas(p, px) {
+/* ---------- the sheet: person card, new relative, style ---------- */
+const sheet = document.getElementById('sheet'), body = document.getElementById('sheetBody'), dock = document.getElementById('dock'), hint = document.getElementById('hint');
+function faceCanvas(p, px, L, photo) {
   const c = document.createElement('canvas'), d = devicePixelRatio || 1;
   c.width = c.height = px * d;
-  const x = c.getContext('2d'); x.scale(d, d); x.translate(px / 2, px / 2); drawAvatar(x, p, px / 2);
+  const x = c.getContext('2d'); x.scale(d, d); x.translate(px / 2, px / 2); drawAvatar(x, p, px / 2, L, photo);
+  if (photo && !photoImg(photo).complete) photoImg(photo).addEventListener('load', () => { x.clearRect(-px, -px, px * 2, px * 2); drawAvatar(x, p, px / 2, L, photo); }, { once: true });
   return c;
 }
-function open(id) {
-  hideHint();
+function showSheet(tall) {
+  sheet.classList.toggle('tall', !!tall);
+  sheet.classList.add('open'); sheet.scrollTop = 0;
+  dock.hidden = !!tall;
+  dock.style.transform = tall ? '' : 'translateY(-' + Math.min(sheet.offsetHeight, innerHeight * .74) + 'px)';
+}
+function hideSheet() { sheet.classList.remove('open'); dock.style.transform = ''; dock.hidden = false; }
+function closeSheet() { selected = null; hideSheet(); }
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; t.setAttribute('role', 'status');
+  document.body.append(t); setTimeout(() => t.remove(), 2600);
+}
+
+function openCard(id) {
+  const p = P(id); if (!p) return closeSheet();
   selected = id;
-  const p = P[id], rel = relation(id);
-  const group = (title, ids) => ids.length ? `<h3>${title}</h3><div class="chips">${ids.map((x) => `<button class="chip" data-id="${x}"><span data-face="${x}"></span>${P[x].given}</button>`).join('')}</div>` : '';
-  body.innerHTML = `<div class="who"><span data-face="${id}" data-big></span><div><h2></h2>${rel ? '<div class="rel"></div>' : ''}<div class="meta"></div></div></div>
-    ${p.story ? '<p class="story"></p>' : ''}
-    <div class="kin">${group('Parents', p.parents)}${group('Partners', partnersOf(id))}${group('Children', childrenOf(id))}</div>`;
-  body.querySelector('h2').textContent = name(p);
-  if (rel) body.querySelector('.rel').textContent = rel;
-  body.querySelector('.meta').textContent = [years(p), p.place].filter(Boolean).join(' · ');
-  if (p.story) body.querySelector('.story').textContent = p.story;
-  body.querySelectorAll('[data-face]').forEach((s) => s.replaceWith(faceCanvas(P[s.dataset.face], s.hasAttribute('data-big') ? 92 : 32)));
-  sheet.classList.add('open');
-  dock.style.transform = 'translateY(-' + Math.min(sheet.offsetHeight, innerHeight * .72) + 'px)';
+  const rel = relation(id);
+  const group = (title, ids) => ids.length ? `<h3>${title}</h3><div class="chips">${ids.map((x) => `<button class="chip" data-go="${esc(x)}"><span data-face="${esc(x)}"></span>${esc(first(P(x)))}</button>`).join('')}</div>` : '';
+  body.innerHTML = `<button class="pill x flat" data-act="close">Close</button>
+    <div class="who"><span data-face="${esc(id)}" data-size="92"></span><div><h2>${esc(name(p))}</h2>${rel ? `<div class="rel">${esc(rel)}</div>` : ''}<p class="meta">${esc([years(p), p.place].filter(Boolean).join(' · '))}</p></div></div>
+    ${p.story ? `<p class="story">${esc(p.story)}</p>` : ''}
+    <p class="tip">Pull the orange + on ${esc(first(p))}'s face: up for a parent, down for a child, sideways for a partner.</p>
+    ${group('Parents', p.parents)}${group('Partners', partnersOf(id))}${group('Children', childrenOf(id))}
+    <div class="actions"><button class="pill primary" data-act="style">Style ${esc(first(p))}'s look</button>${id === data.me ? '' : '<button class="pill flat" data-act="me">This is me</button>'}<button class="pill flat warn" data-act="remove">Remove</button></div>`;
+  body.querySelectorAll('[data-face]').forEach((s) => s.replaceWith(faceCanvas(P(s.dataset.face), +(s.dataset.size || 32))));
+  showSheet(false);
   camGoal = focusGoal(B[id]);
 }
-function close() { selected = null; sheet.classList.remove('open'); dock.style.transform = ''; }
-body.addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) open(c.dataset.id); });
-document.getElementById('close').onclick = close;
-document.getElementById('fit').onclick = () => { close(); camGoal = fitGoal(); };
-document.getElementById('shake').onclick = () => {
-  hideHint();
-  for (const b of bodies) { b.vx += (Math.random() - .5) * 900; b.vy -= 300 + Math.random() * 500; }
+
+let pending = null;
+function openNew(fromId, kind, at) {
+  const from = P(fromId);
+  pending = { fromId, kind, at };
+  selected = fromId;
+  const mates = kind === 'child' ? partnersOf(fromId) : [];
+  body.innerHTML = `<h2>${esc(first(from))}'s new ${kind}</h2>
+    <form id="newForm" autocomplete="off">
+      <label class="f">First name<input id="nf_given" name="given"></label>
+      <label class="f">Family name<input id="nf_family" name="family" value="${kind === 'child' ? esc(from.family && from.sex === 'm' ? from.given : '') : ''}"></label>
+      <div class="seg" role="radiogroup" aria-label="Sex">
+        <label><input type="radio" name="sex" value="f" id="nf_f"><span>Female</span></label>
+        <label><input type="radio" name="sex" value="m" id="nf_m"><span>Male</span></label>
+        <label><input type="radio" name="sex" value="" id="nf_n" checked><span>Not recorded</span></label>
+      </div>
+      <label class="f">Year born<input id="nf_year" name="year" inputmode="numeric" maxlength="4" placeholder="Leave blank if not known"></label>
+      ${kind === 'child' ? `<label class="f">Other parent<select id="nf_other" name="other"><option value="">Not known or not recorded</option>${mates.map((m) => `<option value="${esc(m)}"${mates.length === 1 ? ' selected' : ''}>${esc(name(P(m)))}</option>`).join('')}</select></label>` : ''}
+      <p class="err" id="nf_err" hidden></p>
+      <div class="actions"><button type="button" class="pill flat" data-act="cancelNew">Cancel</button><button class="pill primary">Add and style</button></div>
+    </form>`;
+  showSheet(true);
+  document.getElementById('newForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target, given = f.given.value.trim(), family = f.family.value.trim(), yr = f.year.value.trim();
+    const err = (m) => { const el = document.getElementById('nf_err'); el.textContent = m; el.hidden = false; };
+    if (!given && !family) return err('Add a first name or a family name.');
+    if (yr && (!/^\d{4}$/.test(yr) || +yr < 1500 || +yr > thisYear)) return err('Year born should be four digits, no later than ' + thisYear + '.');
+    const id = uid();
+    data.people[id] = { id, given, family, sex: f.sex.value, birthYear: yr ? +yr : null, deceased: false, deathYear: null, place: '', story: '', parents: [] };
+    if (kind === 'parent') P(fromId).parents.push(id);
+    if (kind === 'child') data.people[id].parents = [fromId, f.other ? f.other.value : ''].filter(Boolean);
+    if (kind === 'partner') data.partnerships.push([fromId, id]);
+    save();
+    rebuild({ id, x: at.x, y: at.y });
+    untangle(false);
+    pending = null;
+    openStyle(id, true);
+  });
+}
+
+function openStyle(id, fresh) {
+  const p = P(id); selected = id;
+  const draft = lookOf(p); let photo = p.photo || '';
+  const SECTIONS = [
+    ['Skin', 'skin', SKINS, 'swatch'],
+    ['Hair', 'hair', HAIRS, 'face'],
+    ['Hair colour', 'hairColour', HAIR_COLOURS, 'swatch', (L) => L.hair !== 'wrap'],
+    ['Head wrap colour', 'wrapColour', WRAPS, 'swatch', (L) => L.hair === 'wrap'],
+    ['Head wrap pattern', 'pattern', PATTERNS, 'face', (L) => L.hair === 'wrap'],
+    ['Beard and moustache', 'facial', FACIAL, 'face'],
+    ['Glasses', 'glasses', GLASSES, 'face'],
+    ['Earrings', 'earrings', EARRINGS, 'face'],
+    ['Smile', 'mouth', MOUTHS, 'face'],
+    ['Clothes', 'shirt', SHIRTS, 'swatch'],
+    ['Background', 'back', BACKS, 'swatch'],
+  ];
+  body.innerHTML = `<div class="stylehead"><span id="sv"></span><div><h2>${fresh ? 'Welcome, ' : 'Style '}${esc(first(p))}</h2><p class="meta">Tap to change anything. A photo replaces the drawing.</p></div></div>
+    ${SECTIONS.map(([title, key, list, kind], i) => `<div class="sec" data-sec="${i}"><h3>${title}</h3><div class="opts">${list.map((v) => `<button class="opt" type="button" data-key="${key}" data-val="${esc(v)}" aria-label="${esc(title + ': ' + (WORDS[v] || v))}" aria-pressed="false">${kind === 'swatch' ? `<i style="background:${v}"></i>` : `<span data-mini></span>${esc(WORDS[v] || v)}`}</button>`).join('')}</div></div>`).join('')}
+    <h3>Photo</h3>
+    <div class="actions" style="margin-top:0"><label class="pill flat" style="text-align:center">Use a photo<input type="file" accept="image/*" id="photoIn" hidden></label><button class="pill flat" type="button" id="photoOff">Remove photo</button></div>
+    <div class="actions"><button class="pill flat" data-act="cancelStyle">${fresh ? 'Later' : 'Cancel'}</button><button class="pill primary" data-act="saveStyle">Save look</button></div>`;
+  const preview = () => { const c = faceCanvas(p, 120, draft, photo); c.id = 'sv'; document.getElementById('sv').replaceWith(c); };
+  const refresh = () => {
+    preview();
+    body.querySelectorAll('.sec').forEach((s) => { const cond = SECTIONS[+s.dataset.sec][4]; s.hidden = cond ? !cond(draft) : false; });
+    body.querySelectorAll('.opt').forEach((o) => {
+      o.setAttribute('aria-pressed', String(draft[o.dataset.key] === o.dataset.val));
+      const m = o.querySelector('[data-mini], canvas');
+      if (m) { const c = faceCanvas(p, 60, { ...draft, [o.dataset.key]: o.dataset.val }, ''); c.dataset.mini = ''; m.replaceWith(c); }
+    });
+    document.getElementById('photoOff').hidden = !photo;
+  };
+  body.onclick = null;
+  body.querySelectorAll('.opt').forEach((o) => o.addEventListener('click', () => { draft[o.dataset.key] = o.dataset.val; if (photo && o.dataset.key) photo = photo; refresh(); }));
+  document.getElementById('photoIn').addEventListener('change', async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    try { photo = await shrink(file); refresh(); } catch { toast('That photo could not be read.'); }
+  });
+  document.getElementById('photoOff').addEventListener('click', () => { photo = ''; refresh(); });
+  body.querySelector('[data-act=saveStyle]').addEventListener('click', () => {
+    p.look = { ...draft }; if (photo) p.photo = photo; else delete p.photo;
+    save(); openCard(id);
+  });
+  body.querySelector('[data-act=cancelStyle]').addEventListener('click', () => openCard(id));
+  refresh();
+  showSheet(true);
+  camGoal = focusGoal(B[id]);
+}
+function shrink(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const s = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 256;
+      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256);
+      URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', .82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(); };
+    img.src = url;
+  });
+}
+
+let removeArmed = null;
+body.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.go) return openCard(b.dataset.go);
+  const act = b.dataset.act, id = selected;
+  if (act === 'close') return closeSheet();
+  if (act === 'style') return openStyle(id);
+  if (act === 'me') { data.me = id; save(); return openCard(id); }
+  if (act === 'cancelNew') { pending = null; return openCard(id); }
+  if (act === 'remove') {
+    if (removeArmed !== id) { removeArmed = id; b.textContent = 'Tap again to remove'; return; }
+    removeArmed = null;
+    delete data.people[id];
+    everyone().forEach((q) => { q.parents = q.parents.filter((x) => x !== id); });
+    data.partnerships = data.partnerships.filter((pr) => !pr.includes(id));
+    if (data.me === id) data.me = null;
+    save(); rebuild(); closeSheet();
+  }
+});
+
+document.getElementById('untangle').onclick = () => { untangle(true); camGoal = fitGoal(true); };
+document.getElementById('fit').onclick = () => { closeSheet(); camGoal = fitGoal(false); };
+let resetArmed = false;
+document.getElementById('reset').onclick = (e) => {
+  if (!resetArmed) { resetArmed = true; e.target.textContent = 'Tap again to reset'; setTimeout(() => { resetArmed = false; e.target.textContent = 'Start over'; }, 3000); return; }
+  resetArmed = false; e.target.textContent = 'Start over';
+  data = example(); save(); Object.keys(B).forEach((k) => delete B[k]); closeSheet(); rebuild(); untangle(false); camGoal = fitGoal(true);
 };
-addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.target.closest('input, select')) closeSheet(); });
 
 /* ---------- run ---------- */
+document.getElementById('title').textContent = data.title || 'Our family';
+rebuild();
+untangle(false);
 size();
-cam = fitGoal();
-addEventListener('resize', () => { size(); if (!selected) cam = fitGoal(); });
+cam = fitGoal(true);
+addEventListener('resize', () => { size(); if (!selected) cam = fitGoal(false); });
 let last = performance.now(), acc = 0;
 function frame(now) {
   acc = Math.min(acc + (now - last) / 1000, .1); last = now;
-  while (acc >= DT) { step(); acc -= DT; }
+  const tidying = now < tidyUntil;
+  while (acc >= DT) { step(tidying); acc -= DT; }
   if (camGoal) {
     const t = reduce ? 1 : .14;
     cam.x += (camGoal.x - cam.x) * t; cam.y += (camGoal.y - cam.y) * t; cam.k += (camGoal.k - cam.k) * t;
@@ -436,7 +744,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.gravityTest = { bodies, open, get cam() { return cam; } };
+window.gravityTest = { get bodies() { return bodies; }, get cam() { return cam; }, openCard, openStyle, get data() { return data; } };
 }
 </script>
 </body>
