@@ -30,7 +30,7 @@ body { background: var(--bg); color: var(--ink); font: 16px/1.45 -apple-system, 
 .sheet:not(.open) { box-shadow: none; }
 .sheet.tall { max-height: 88%; }
 .grab { width: 42px; height: 5px; border-radius: 3px; background: #ddd5ca; margin: 0 auto 14px; }
-.who { display: flex; gap: 16px; align-items: center; }
+.who { display: flex; gap: 16px; align-items: center; padding-right: 64px; }
 .who canvas { width: 92px; height: 92px; flex: none; }
 .who h2, .sheet h2 { margin: 0; font-size: 26px; line-height: 1.1; }
 .rel { color: var(--accent); font-weight: 700; margin-top: 4px; }
@@ -84,7 +84,6 @@ label.f input:focus, label.f select:focus { border-color: var(--accent); outline
   <div id="sheetBody"></div>
 </section>
 
-<script src="vendor/dagre.min.js"></script>
 <script>
 {
 /* ---------- data ---------- */
@@ -109,6 +108,52 @@ function example() {
   add('chebet', 'Chebet', 'Kiprono', 'f', 1987, { parents: ['wairimu', 'kiprono'], place: 'Nakuru' });
   add('jelimo', 'Jelimo', 'Kiprono', 'f', 2015, { parents: ['chebet'] });
   return { title: 'The Kamau family', people, partnerships: [['kamau', 'wanjiru'], ['kamau', 'nyambura'], ['mwangi', 'akinyi'], ['wairimu', 'kiprono']], me: 'ciru' };
+}
+/* A made-up family of exactly 100, five generations deep, to see how the map copes at size. Same every time. */
+function bigFamily() {
+  let s = 7;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const pick = (a, not) => { let v; do v = a[Math.floor(rnd() * a.length)]; while (v === not); return v; };
+  const F = ['Wanjiru', 'Njeri', 'Wairimu', 'Nyambura', 'Wambui', 'Wanjiku', 'Muthoni', 'Wangari', 'Njoki', 'Akinyi', 'Achieng', 'Atieno', 'Adhiambo', 'Awino', 'Chebet', 'Jelimo', 'Chepkoech', 'Nekesa', 'Nafula', 'Mwikali', 'Mueni', 'Kanini', 'Makena', 'Kawira', 'Grace', 'Mary', 'Faith', 'Esther', 'Joyce', 'Mercy', 'Ruth', 'Zawadi', 'Neema', 'Imani', 'Halima', 'Fatuma'];
+  const M = ['Kamau', 'Mwangi', 'Njoroge', 'Kariuki', 'Gitau', 'Kimani', 'Macharia', 'Muriithi', 'Mugo', 'Kinyua', 'Otieno', 'Odhiambo', 'Ochieng', 'Omondi', 'Onyango', 'Kiprono', 'Kibet', 'Cheruiyot', 'Wekesa', 'Wafula', 'Barasa', 'Mutua', 'Musyoka', 'Kioko', 'Peter', 'John', 'Joseph', 'David', 'Daniel', 'Brian', 'Kevin', 'Baraka', 'Juma', 'Hassan'];
+  const HOME = ["Murang'a", 'Nyeri', 'Kiambu'];
+  const PLACES = [...HOME, 'Nairobi', 'Nairobi', 'Nakuru', 'Kisumu', 'Eldoret', 'Mombasa', 'Thika', 'Kericho', 'Kakamega', 'Machakos', 'Meru', 'Embu', 'Naivasha', 'Nanyuki', 'London', 'Dubai', 'Toronto'];
+  const people = {}, partnerships = [], gen = {};
+  let n = 0;
+  const add = (given, family, sex, birthYear, parents, g) => {
+    if (n >= 100) return null;
+    const id = 'b' + (++n), deceased = birthYear < 1938 || (birthYear < 1958 && rnd() < .45);
+    people[id] = { id, given, family, sex, birthYear, deceased, deathYear: deceased ? Math.min(thisYear - 1, birthYear + 58 + Math.floor(rnd() * 30)) : null, place: g < 2 ? pick(HOME) : pick(PLACES), story: '', parents };
+    gen[id] = g;
+    return id;
+  };
+  const founder = add('Gitau', 'Kariuki', 'm', 1898, [], 0);
+  const w1 = add('Wanjiku', 'Kamau', 'f', 1904, [], 0), w2 = add('Wambui', 'Mugo', 'f', 1913, [], 0);
+  people[founder].story = 'Made-up example. Nobody in this family is real.';
+  partnerships.push([founder, w1], [founder, w2]);
+  const queue = [{ parents: [founder, w1], father: founder, mother: w1, kids: 4, gen: 1 }, { parents: [founder, w2], father: founder, mother: w2, kids: 3, gen: 1 }];
+  while (queue.length && n < 100) {
+    // Take one of the next few households, so some branches run deeper than others, as remembered families do.
+    const h = queue.splice(Math.floor(rnd() * Math.min(queue.length, 4)), 1)[0];
+    let year = people[h.mother].birthYear + 19 + Math.floor(rnd() * 5);
+    const family = h.father ? people[h.father].given : people[h.mother].family;
+    for (let i = 0; i < h.kids && n < 100 && year < thisYear; i++) {
+      const sex = rnd() < .5 ? 'f' : 'm';
+      const kid = add(pick(sex === 'f' ? F : M, family), family, sex, year, [...h.parents], h.gen);
+      year += 2 + Math.floor(rnd() * 3);
+      if (thisYear - people[kid].birthYear < 22) continue;
+      const kids = h.gen + 1 <= 2 ? 2 + Math.floor(rnd() * 3) : 1 + Math.floor(rnd() * 3), r = rnd(), pair = h.gen < 2 ? .8 : .7;
+      if (r < pair) {
+        const ms = sex === 'f' ? 'm' : 'f', my = people[kid].birthYear + (sex === 'f' ? -Math.floor(rnd() * 7) : Math.floor(rnd() * 7));
+        const mf = pick(M), mate = add(pick(ms === 'f' ? F : M, mf), mf, ms, my, [], h.gen);
+        if (!mate) break;
+        partnerships.push([kid, mate]);
+        queue.push({ parents: [kid, mate], father: sex === 'm' ? kid : mate, mother: sex === 'f' ? kid : mate, kids, gen: h.gen + 1 });
+      } else if (r < pair + .07) queue.push({ parents: [kid], father: sex === 'm' ? kid : null, mother: kid, kids: Math.min(kids, 2), gen: h.gen + 1 });
+    }
+  }
+  const me = Object.values(people).find((p) => gen[p.id] === 3 && p.parents.length && p.birthYear >= 1984 && p.birthYear <= 1998) || people.b40;
+  return { title: 'Example: a family of 100', people, partnerships, me: me.id };
 }
 function load() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.people && Object.keys(d.people).length) return d; } catch {}
@@ -245,97 +290,178 @@ function drawFace(ctx, L) {
   if (L.glasses === 'square') { ctx.beginPath(); ctx.rect(-16, -7, 13, 10); ctx.rect(3, -7, 13, 10); ctx.moveTo(-3, -3); ctx.lineTo(3, -3); ctx.stroke(); }
 }
 
-/* ---------- layout: dagre gives everyone a home spot ---------- */
-const NW = 120, NH = 128, R = 36;
-function seating() {
-  const memo = new Map();
-  const depth = (id, seen = new Set()) => { if (memo.has(id)) return memo.get(id); if (seen.has(id)) return 0; seen.add(id); const d = Math.max(0, ...P(id).parents.map((x) => 1 + depth(x, seen))); memo.set(id, d); return d; };
-  const byAge = (x, y) => (x.birthYear || 9999) - (y.birthYear || 9999);
-  const order = [], done = new Set(), put = (id) => { if (!done.has(id)) { done.add(id); order.push(id); } };
-  for (const p of everyone().sort((x, y) => depth(x.id) - depth(y.id) || byAge(x, y))) {
-    if (done.has(p.id)) continue;
-    const mates = partnersOf(p.id).map(P).filter((x) => !done.has(x.id)).sort(byAge);
-    if (mates.length > 1) put(mates.shift().id);
-    put(p.id); mates.forEach((x) => put(x.id));
-  }
-  return order;
-}
+/* ---------- layout: everyone gets a home spot ----------
+   A family tree packed like a tidy tree (the method used for org charts and file trees).
+   Each person sits once. Someone born into the family anchors a household; whoever married in sits beside them.
+   Each branch is pushed as close to its neighbour as it can go without overlapping in any generation. */
+const NW = 120, R = 36, SEP = 154, BRANCH_GAP = 40, ROW = 228;
 function layout() {
-  let best = null, seed = 11;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const order = seating(), tries = order.length > 60 ? 4 : 16;
-  for (let t = 0; t < tries; t++) {
-    const g = new dagre.graphlib.Graph();
-    g.setGraph({ rankdir: 'TB', nodesep: 34, ranksep: 46, marginx: 0, marginy: 0 });
-    g.setDefaultEdgeLabel(() => ({}));
-    (t ? [...order].sort(() => rnd() - .5) : order).forEach((id) => g.setNode(id, { width: NW, height: NH }));
-    U.forEach((u) => { g.setNode(u.key, { width: 8, height: 8 }); u.partners.forEach((a) => g.setEdge(a, u.key, { weight: 4 })); u.children.forEach((c) => g.setEdge(u.key, c)); });
-    dagre.layout(g);
-    let score = 0; g.edges().forEach((e) => { score += Math.abs(g.node(e.v).x - g.node(e.w).x); });
-    if (!best || score < best.score) best = { g, score };
+  const ppl = everyone();
+  const by = (a, b) => (a.birthYear || 9999) - (b.birthYear || 9999) || (a.id < b.id ? -1 : 1);
+  // Who anchors: someone with parents on the map first, then whoever has more partners, then the elder.
+  const order = [...ppl].sort((a, b) => (a.parents.length ? 0 : 1) - (b.parents.length ? 0 : 1) || partnersOf(b.id).length - partnersOf(a.id).length || by(a, b));
+  const anchorOf = new Map(), mates = new Map();
+  for (const p of order) {
+    if (anchorOf.has(p.id)) continue;
+    anchorOf.set(p.id, p.id); mates.set(p.id, []);
+    for (const q of partnersOf(p.id).map(P).sort(by)) if (!anchorOf.has(q.id)) { anchorOf.set(q.id, p.id); mates.get(p.id).push(q.id); }
   }
-  return best.g;
+  // Each household's children hang under the household of whoever anchors it.
+  const owned = new Map();
+  for (const u of U) { const o = u.partners.find((id) => anchorOf.get(id) === id) || anchorOf.get(u.partners[0]); (owned.get(o) || owned.set(o, []).get(o)).push(u); }
+  const placed = new Set();
+  function tree(a) {
+    placed.add(a);
+    const m = mates.get(a), members = m.length === 1 ? [a, m[0]] : m.length ? [m[0], a, ...m.slice(1)] : [a];
+    const w = (members.length - 1) * SEP, at = new Map(members.map((id, i) => [id, i * SEP - w / 2]));
+    members.forEach((id) => placed.add(id));
+    const nodes = members.map((id) => ({ id, x: at.get(id), d: 0 }));
+    const L = [-w / 2 - NW / 2], Rt = [w / 2 + NW / 2];
+    // Children of the left-hand partner go on the left, and so on.
+    const spot = (u) => { const xs = u.partners.filter((id) => at.has(id) && id !== a).map((id) => at.get(id)); return xs.length ? xs[0] : u.partners.includes(a) ? 0 : 1e9; };
+    const knotX = new Map();
+    const kids = (owned.get(a) || []).sort((x, y) => spot(x) - spot(y))
+      .flatMap((u) => { const xs = u.partners.filter((id) => at.has(id)).map((id) => at.get(id)); u.children.forEach((c) => knotX.set(c, xs.length ? xs.reduce((s, v) => s + v, 0) / xs.length : 0)); return u.children.map(P).sort(by).map((p) => p.id); })
+      .filter((id) => anchorOf.get(id) === id && !placed.has(id));
+    if (!kids.length) return { nodes, L, R: Rt };
+    const subs = kids.map(tree), offs = [], aL = [], aR = [];
+    subs.forEach((t, i) => {
+      let off = 0;
+      if (i) { off = -Infinity; for (let d = 0; d < t.L.length && d < aR.length; d++) off = Math.max(off, aR[d] - t.L[d] + BRANCH_GAP); }
+      offs.push(off);
+      t.L.forEach((v, d) => { aL[d] = Math.min(aL[d] ?? Infinity, v + off); aR[d] = Math.max(aR[d] ?? -Infinity, t.R[d] + off); });
+    });
+    const mid = (offs[0] + offs[offs.length - 1]) / 2;
+    subs.forEach((t, i) => {
+      // A couple sits with the one born into this family on the side nearer their parents, so cords do not cross the partner.
+      const pair = t.nodes.filter((n) => n.d === 0);
+      if (pair.length === 2 && (offs[i] - mid < knotX.get(kids[i])) === (pair.find((n) => n.id === kids[i]).x < 0)) [pair[0].x, pair[1].x] = [pair[1].x, pair[0].x];
+      t.nodes.forEach((n) => nodes.push({ id: n.id, x: n.x + offs[i] - mid, d: n.d + 1 }));
+    });
+    aL.forEach((v, d) => { L[d + 1] = v - mid; Rt[d + 1] = aR[d] - mid; });
+    return { nodes, L, R: Rt };
+  }
+  // Separate trees (say, two families not yet joined up) sit side by side.
+  const pos = new Map();
+  let right = [];
+  const roots = [...mates.keys()].map(P).sort((a, b) => (a.parents.length ? 1 : 0) - (b.parents.length ? 1 : 0) || by(a, b));
+  for (const r of roots) {
+    if (placed.has(r.id)) continue;
+    const t = tree(r.id);
+    let off = 0;
+    if (right.length) { off = -Infinity; for (let d = 0; d < t.L.length && d < right.length; d++) off = Math.max(off, right[d] - t.L[d] + BRANCH_GAP * 3); if (off === -Infinity) off = 0; }
+    t.nodes.forEach((n) => pos.set(n.id, { x: n.x + off, y: n.d * ROW }));
+    t.R.forEach((v, d) => { right[d] = Math.max(right[d] ?? -Infinity, v + off); });
+  }
+  return pos;
 }
 
 /* ---------- bodies and cords ---------- */
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const B = {};
 let bodies = [], pts = [], sticks = [], cords = [], knots = [], links = [];
-function rebuild(spawn) {
+const home = (q) => (q.pin ? q.pin : q);
+const PAIR_SAG = 95, CHILD_SAG = 34; // a pinned end sits on a person; a knot has its own tidy spot
+/* How long a cord should be. Tidy: from where its ends sit when the family is in place.
+   Messy (just added): never shorter than the gap right now, so a new cord does not yank anyone.
+   The spare length is worked out so a cord dips by about SAG units whatever its span: long cords stay
+   nearly straight instead of hanging in huge loops under a big family. */
+const slackFor = (d, sag) => 8 * sag * sag / (3 * Math.max(d, 120));
+function cordLen(a, b, sag, messy) {
+  const ha = home(a), hb = home(b);
+  let d = Math.hypot(hb.hx - ha.hx, hb.hy - ha.hy);
+  if (messy) d = Math.max(d, Math.hypot(b.x - a.x, b.y - a.y));
+  return d + slackFor(d, sag);
+}
+function fitCord(c, messy) {
+  const seg = cordLen(c.chain[0], c.chain[c.chain.length - 1], c.sag, messy) / c.sticks.length;
+  for (const s of c.sticks) s.len = seg;
+}
+function fitLink(l, messy) {
+  const tidy = Math.hypot(l.a.hx - l.b.hx, l.a.hy - l.b.hy) * 1.05;
+  l.rest = messy ? Math.max(tidy, Math.hypot(l.a.x - l.b.x, l.a.y - l.b.y)) : tidy;
+}
+function makeCord(key, a, b, kind, sag, messy) {
+  const n = Math.min(40, Math.max(6, Math.round(cordLen(a, b, sag, messy) / 16)));
+  // A new cord starts as a straight line between its ends, then falls into shape.
+  const chain = [a];
+  for (let i = 1; i < n; i++) { const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n; chain.push({ x, y, px: x, py: y, pin: null, skip: null }); }
+  chain.push(b);
+  const c = { key, chain, kind, sag, sticks: [], fresh: true };
+  for (let i = 0; i < n; i++) c.sticks.push({ a: chain[i], b: chain[i + 1], len: 0 });
+  return c;
+}
+/* keep: leave every existing cord, tangle and stretch exactly as it is; only new cords are made. */
+function rebuild(spawn, keep) {
   derive();
-  const g = layout();
+  const pos = layout();
   everyone().forEach((p, i) => {
-    const n = g.node(p.id);
+    const n = pos.get(p.id);
     if (!B[p.id]) {
-      const s = spawn && spawn.id === p.id ? spawn : { x: n.x, y: reduce ? n.y - 14 : n.y - 600 - (i % 4) * 60 };
-      B[p.id] = { x: s.x, y: s.y, vx: 0, vy: spawn && spawn.id === p.id ? -500 : 0 };
+      const born = spawn && spawn.id === p.id;
+      B[p.id] = born ? { x: spawn.x, y: spawn.y, vx: 0, vy: 0, born: performance.now() } : { x: n.x, y: reduce ? n.y - 14 : n.y - 600 - (i % 4) * 60, vx: 0, vy: 0 };
     }
     Object.assign(B[p.id], { p, hx: n.x, hy: n.y - 14 });
   });
   Object.keys(B).forEach((id) => { if (!P(id)) delete B[id]; });
   bodies = Object.values(B);
-  pts = []; sticks = []; cords = []; knots = []; links = [];
-  const point = (x, y, pin, skip) => { const q = { x, y, px: x, py: y, pin, skip }; pts.push(q); return q; };
-  const cord = (a, b, slack, kind, extra, skip) => {
-    // Lengths come from where the ends sit when the family is tidy, not from where they are right now.
-    const ax = a.pin ? a.pin.hx : a.hx, ay = a.pin ? a.pin.hy : a.hy, bx = b.pin ? b.pin.hx : b.hx, by = b.pin ? b.pin.hy : b.hy;
-    const len = Math.hypot(bx - ax, by - ay) * slack + extra, n = Math.max(6, Math.round(len / 16)), seg = len / n;
-    // New cords start where their ends are now, then fall into shape.
-    const sx = a.x, sy = a.y, ex = b.x, ey = b.y;
-    const chain = [a];
-    for (let i = 1; i < n; i++) chain.push(point(sx + (ex - sx) * i / n, sy + (ey - sy) * i / n, null, skip));
-    chain.push(b);
-    for (let i = 0; i < n; i++) sticks.push({ a: chain[i], b: chain[i + 1], len: seg });
-    cords.push({ chain, kind, u: null });
-    return chain;
-  };
+  const oldCords = keep ? new Map(cords.map((c) => [c.key, c])) : new Map(), oldRest = keep ? new Map(links.map((l) => [l.key, l.rest])) : new Map();
+  cords = []; knots = []; links = [];
+  const pin = (b) => ({ x: b.x, y: b.y, px: b.x, py: b.y, pin: b, skip: null });
+  const live = (c, head) => c && c.chain.every((q) => !q.pin || B[q.pin.p.id] === q.pin) && (!head || c.chain[0] === head || (head.pin && c.chain[0].pin === head.pin));
   for (const u of U) {
     const skip = new Set([...u.partners, ...u.children].map((id) => B[id]));
-    const pin = (id) => point(B[id].x, B[id].y, B[id], skip);
+    const take = (key, head, make) => {
+      let c = oldCords.get(key);
+      if (live(c, head)) c.fresh = false; else c = make();
+      c.u = u;
+      for (const q of c.chain) if (!q.pin) q.skip = skip;
+      cords.push(c);
+      return c;
+    };
     let top;
     if (u.partners.length === 2) {
       // Partners hang a deep loop between them; their children hang from its knot.
-      const chain = cord(pin(u.partners[0]), pin(u.partners[1]), 1.1, 'pair', 110, skip);
-      cords[cords.length - 1].u = u;
-      top = chain[Math.floor(chain.length / 2)];
-      const A = B[u.partners[0]], Z = B[u.partners[1]], half = Math.hypot(Z.hx - A.hx, Z.hy - A.hy) / 2;
-      const loop = (Math.hypot(Z.hx - A.hx, Z.hy - A.hy) * 1.1 + 110) / 2;
+      const A = B[u.partners[0]], Z = B[u.partners[1]];
+      const c = take(u.key + '|pair', null, () => makeCord(u.key + '|pair', pin(A), pin(Z), 'pair', PAIR_SAG, keep));
+      top = c.chain[c.chain.length >> 1];
+      const half = Math.hypot(Z.hx - A.hx, Z.hy - A.hy) / 2, loop = half + slackFor(half * 2, PAIR_SAG) / 2;
       top.hx = (A.hx + Z.hx) / 2; top.hy = (A.hy + Z.hy) / 2 + Math.sqrt(Math.max(0, loop * loop - half * half)) * .9;
       knots.push(top);
-    } else top = pin(u.partners[0]);
-    for (const c of u.children) { cord(top, pin(c), 1.08, 'child', 0, skip); cords[cords.length - 1].u = u; }
-    for (const a of u.partners) for (const c of u.children) links.push([B[a], B[c]]);
-    if (u.partners.length === 2) links.push([B[u.partners[0]], B[u.partners[1]]]);
+    } else top = pin(B[u.partners[0]]);
+    for (const id of u.children) take(u.key + '>' + id, top, () => makeCord(u.key + '>' + id, top, pin(B[id]), 'child', CHILD_SAG, keep));
+    const link = (a, b) => {
+      const l = { a, b, key: a.p.id + '>' + b.p.id, rest: 0 };
+      if (oldRest.has(l.key)) l.rest = oldRest.get(l.key); else fitLink(l, keep);
+      links.push(l);
+    };
+    for (const a of u.partners) for (const c of u.children) link(B[a], B[c]);
+    if (u.partners.length === 2) link(B[u.partners[0]], B[u.partners[1]]);
   }
-  links.forEach((l) => l.push(Math.hypot(l[0].hx - l[1].hx, l[0].hy - l[1].hy) * 1.05));
+  for (const c of cords) if (c.fresh || !keep) fitCord(c, keep && c.fresh);
+  pts = [...new Set(cords.flatMap((c) => c.chain))];
+  sticks = cords.flatMap((c) => c.sticks);
+  minK = Math.min(.25, fitGoal(true).k * .7);
 }
 
 /* ---------- simulation ---------- */
 const GRAV = 1500, DT = 1 / 60, K = 70, C = reduce ? 18 : 8.5, KL = 26, GAP = 2 * R + 18;
 let dragging = null, tidyUntil = 0;
 function untangle(jolt) {
+  // Every cord and pull goes back to its tidy length, then everyone springs home.
+  cords.forEach((c) => fitCord(c, false)); links.forEach((l) => fitLink(l, false));
   tidyUntil = performance.now() + 2600;
   if (jolt && !reduce) for (const b of bodies) { b.vx += (Math.random() - .5) * 700; b.vy -= 250 + Math.random() * 450; }
+}
+/* People sorted into squares, so a cord only checks the faces near it. */
+const CELL = 96, grid = new Map(), cellKey = (cx, cy) => (cx + 4096) * 8192 + (cy + 4096);
+function fillGrid() {
+  // Each person goes in every square their face (plus a cord's width) touches, so a cord point checks one square.
+  grid.clear();
+  const m = R + 6;
+  for (const b of bodies) for (let cx = Math.floor((b.x - m) / CELL); cx <= Math.floor((b.x + m) / CELL); cx++) for (let cy = Math.floor((b.y - m) / CELL); cy <= Math.floor((b.y + m) / CELL); cy++) {
+    const k = cellKey(cx, cy), l = grid.get(k); l ? l.push(b) : grid.set(k, [b]);
+  }
 }
 function step(tidying) {
   for (const b of bodies) {
@@ -343,7 +469,7 @@ function step(tidying) {
     if (tidying) { b.vx += (K * (b.hx - b.x) - C * b.vx) * DT; b.vy += (K * (b.hy - b.y) - C * b.vy) * DT; }
     else { b.vx -= b.vx * 6 * DT; b.vy -= b.vy * 6 * DT; }
   }
-  for (const [a, b, rest] of links) {
+  for (const { a, b, rest } of links) {
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
     if (d <= rest) continue;
     const f = KL * (d - rest) / d * DT;
@@ -367,6 +493,7 @@ function step(tidying) {
     const vx = (q.x - q.px) * .985, vy = (q.y - q.py) * .985;
     q.px = q.x; q.py = q.y; q.x += vx; q.y += vy + GRAV * DT * DT;
   }
+  if (!tidying) fillGrid();
   for (let it = 0; it < 14; it++) {
     for (const s of sticks) {
       const { a, b } = s; if (a.pin && b.pin) continue;
@@ -377,11 +504,13 @@ function step(tidying) {
     }
     // Cords catch on other people's faces, so dragging someone through the family tangles it.
     if (!tidying && (it === 4 || it === 9 || it === 13)) {
+      const min = R + 6;
       for (const q of pts) {
         if (q.pin) continue;
-        for (const b of bodies) {
+        const near = grid.get(cellKey(Math.floor(q.x / CELL), Math.floor(q.y / CELL))); if (!near) continue;
+        for (const b of near) {
           if (q.skip && q.skip.has(b)) continue;
-          const dx = q.x - b.x, dy = q.y - b.y, d = Math.hypot(dx, dy), min = R + 6;
+          const dx = q.x - b.x, dy = q.y - b.y, d = Math.hypot(dx, dy);
           if (d < min && d > .01) { q.x = b.x + dx / d * min; q.y = b.y + dy / d * min; }
         }
       }
@@ -391,7 +520,7 @@ function step(tidying) {
 
 /* ---------- drawing ---------- */
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-let cam = { x: 0, y: 0, k: 1 }, camGoal = null, selected = null, pull = null;
+let cam = { x: 0, y: 0, k: 1 }, camGoal = null, selected = null, pull = null, minK = .25;
 const FONT = '-apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif';
 function size() { const d = devicePixelRatio || 1; cv.width = innerWidth * d; cv.height = innerHeight * d; }
 function smooth(chain) {
@@ -408,45 +537,75 @@ function pullInfo() {
   if (kind === 'parent' && p.parents.length >= 2) return { kind: null, text: first(p) + ' has two parents already' };
   return { kind, text: `${first(p)}'s new ${kind}` };
 }
-function draw() {
-  const d = devicePixelRatio || 1;
+/* Each face is drawn once into a small picture and reused, at a size to suit the zoom. */
+const faceCache = new Map();
+function faceBitmap(p, px) {
+  const img = p.photo && photoImg(p.photo), ready = !!(img && img.complete && img.naturalWidth);
+  let e = faceCache.get(p.id);
+  if (!e || e.px !== px || e.look !== p.look || e.photo !== p.photo || e.ready !== ready || e.sex !== p.sex || e.year !== p.birthYear) {
+    const c = document.createElement('canvas'); c.width = c.height = px;
+    const x = c.getContext('2d'); x.translate(px / 2, px / 2); drawAvatar(x, p, px / 2);
+    e = { c, px, look: p.look, photo: p.photo, ready, sex: p.sex, year: p.birthYear };
+    faceCache.set(p.id, e);
+  }
+  return e.c;
+}
+/* Name tag. s scales it up when zoomed out so it stays readable on screen. */
+function label(b, p, r, s, full) {
+  const top = full ? name(p) : first(p), sub = full ? years(p) : '';
+  ctx.textAlign = 'center';
+  ctx.font = `700 ${15 * s}px ${FONT}`; const nw = ctx.measureText(top).width;
+  ctx.font = `400 ${13 * s}px ${FONT}`; const yw = sub ? ctx.measureText(sub).width : 0;
+  const bw = Math.max(nw, yw) + 20 * s, by = b.y + r + 12 * s, bh = (sub ? 42 : 28) * s;
+  ctx.fillStyle = '#fff'; pill(b.x - bw / 2, by, bw, bh, 12 * s); ctx.fill();
+  ctx.fillStyle = '#1f1b17'; ctx.font = `700 ${15 * s}px ${FONT}`; ctx.fillText(top, b.x, by + 19 * s);
+  if (sub) { ctx.fillStyle = '#6f665c'; ctx.font = `400 ${13 * s}px ${FONT}`; ctx.fillText(sub, b.x, by + 35 * s); }
+}
+function draw(now) {
+  const d = devicePixelRatio || 1, k = cam.k;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#f5efe4'; ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.setTransform(d * cam.k, 0, 0, d * cam.k, d * cam.x, d * cam.y);
+  ctx.setTransform(d * k, 0, 0, d * k, d * cam.x, d * cam.y);
+  // Only draw people who are on screen (with a margin for their name tags).
+  const m = 160 / Math.min(1, k), x0 = -cam.x / k - m, y0 = -cam.y / k - m, x1 = (innerWidth - cam.x) / k + m, y1 = (innerHeight - cam.y) / k + m;
   const sel = selected && P(selected);
   const near = sel ? new Set([selected, ...sel.parents, ...childrenOf(selected), ...partnersOf(selected)]) : null;
+  const fine = k >= .45;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const lw = Math.max(5, 1.4 / k);
   for (const c of cords) {
     const lit = !near || (c.u && (c.u.partners.includes(selected) || (c.kind === 'child' && c.chain[c.chain.length - 1].pin.p.id === selected)));
     ctx.globalAlpha = lit ? 1 : .22;
-    smooth(c.chain); ctx.strokeStyle = 'rgba(60,40,20,.16)'; ctx.lineWidth = 7; ctx.save(); ctx.translate(2, 4); ctx.stroke(); ctx.restore();
-    smooth(c.chain); ctx.strokeStyle = '#7a5434'; ctx.lineWidth = 5; ctx.stroke();
-    ctx.strokeStyle = '#b58a5c'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 6]); ctx.stroke(); ctx.setLineDash([]);
+    smooth(c.chain);
+    if (fine) { ctx.strokeStyle = 'rgba(60,40,20,.16)'; ctx.lineWidth = 7; ctx.stroke(); }
+    ctx.strokeStyle = '#7a5434'; ctx.lineWidth = lw; ctx.stroke();
+    if (fine) { ctx.strokeStyle = '#b58a5c'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 6]); ctx.stroke(); ctx.setLineDash([]); }
   }
   ctx.globalAlpha = 1;
-  for (const k of knots) { ctx.fillStyle = '#7a5434'; ctx.beginPath(); ctx.arc(k.x, k.y, 6, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#b58a5c'; ctx.beginPath(); ctx.arc(k.x - 1.5, k.y - 1.5, 2.2, 0, Math.PI * 2); ctx.fill(); }
-  const order = [...bodies].sort((a, b) => (a === dragging) - (b === dragging) || (a.p.id === selected) - (b.p.id === selected));
+  if (fine) for (const q of knots) { ctx.fillStyle = '#7a5434'; ctx.beginPath(); ctx.arc(q.x, q.y, 6, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#b58a5c'; ctx.beginPath(); ctx.arc(q.x - 1.5, q.y - 1.5, 2.2, 0, Math.PI * 2); ctx.fill(); }
+  // Close up: full name and years. Further out: first names. Right out: only you and whoever is picked.
+  const tags = k >= .7 ? 2 : k >= .45 ? 1 : 0, s = Math.max(1, .75 / k);
+  const order = [...bodies].sort((a, b) => (a === dragging) - (b === dragging) || (a.p.id === selected) - (b.p.id === selected) || (a.p.id === data.me) - (b.p.id === data.me));
   for (const b of order) {
+    if (b.x < x0 || b.x > x1 || b.y < y0 || b.y > y1) continue;
     const p = b.p;
     ctx.globalAlpha = near && !near.has(p.id) ? .4 : 1;
-    const r = R * (b === dragging ? 1.12 : 1);
+    let r = R * (b === dragging ? 1.12 : 1);
+    if (b.born && !reduce) { const t = Math.max(0, now - b.born) / 1000; if (t < 1.2) r *= 1 - Math.exp(-6 * t) * Math.cos(12 * t); else delete b.born; }
     ctx.fillStyle = 'rgba(60,40,20,.16)'; ctx.beginPath(); ctx.ellipse(b.x, b.y + r + 8, r * .8, 7, 0, 0, Math.PI * 2); ctx.fill();
     ctx.save(); ctx.translate(b.x, b.y);
     ctx.fillStyle = p.id === selected ? '#ff6a2b' : '#fff';
     ctx.beginPath(); ctx.arc(0, 0, r + 5, 0, Math.PI * 2); ctx.fill();
-    drawAvatar(ctx, p, r);
+    const need = r * 2 * k * d;
+    if (need > 256) drawAvatar(ctx, p, r);
+    else if (r > 0) ctx.drawImage(faceBitmap(p, Math.max(32, 2 ** Math.ceil(Math.log2(need)))), -r, -r, r * 2, r * 2);
     if (p.deceased) { ctx.fillStyle = 'rgba(245,239,228,.35)'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
-    ctx.textAlign = 'center';
-    ctx.font = '700 15px ' + FONT; const nw = ctx.measureText(name(p)).width;
-    ctx.font = '400 13px ' + FONT; const yw = ctx.measureText(years(p)).width;
-    const bw = Math.max(nw, yw) + 20, by = b.y + r + 12, bh = years(p) ? 42 : 28;
-    ctx.fillStyle = '#fff'; pill(b.x - bw / 2, by, bw, bh, 12); ctx.fill();
-    ctx.fillStyle = '#1f1b17'; ctx.font = '700 15px ' + FONT; ctx.fillText(name(p), b.x, by + 19);
-    ctx.fillStyle = '#6f665c'; ctx.font = '400 13px ' + FONT; ctx.fillText(years(p), b.x, by + 35);
+    const show = tags || (p.id === selected || p.id === data.me ? 2 : 0);
+    if (show) label(b, p, r, s, show === 2);
     if (p.id === data.me) {
-      ctx.fillStyle = '#ff6a2b'; pill(b.x - 22, b.y - r - 22, 44, 20, 10); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.font = '700 12px ' + FONT; ctx.fillText('You', b.x, b.y - r - 8);
+      ctx.fillStyle = '#ff6a2b'; pill(b.x - 22 * s, b.y - r - 2 - 20 * s, 44 * s, 20 * s, 10 * s); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = `700 ${12 * s}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('You', b.x, b.y - r - 2 - 6 * s);
     }
   }
   ctx.globalAlpha = 1;
@@ -461,10 +620,10 @@ function draw() {
     ctx.fillStyle = info.kind ? '#1f1b17' : '#6f665c'; pill(pull.x - tw / 2, pull.y - R - 44, tw, 32, 16); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.fillText(info.text, pull.x, pull.y - R - 23);
   } else if (sel && B[selected]) {
-    const k = knob(B[selected]);
-    ctx.fillStyle = 'rgba(60,40,20,.2)'; ctx.beginPath(); ctx.arc(k.x + 1, k.y + 3, 15, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ff6a2b'; ctx.beginPath(); ctx.arc(k.x, k.y, 15, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(k.x - 6, k.y); ctx.lineTo(k.x + 6, k.y); ctx.moveTo(k.x, k.y - 6); ctx.lineTo(k.x, k.y + 6); ctx.stroke();
+    const q = knob(B[selected]);
+    ctx.fillStyle = 'rgba(60,40,20,.2)'; ctx.beginPath(); ctx.arc(q.x + 1, q.y + 3, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff6a2b'; ctx.beginPath(); ctx.arc(q.x, q.y, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(q.x - 6, q.y); ctx.lineTo(q.x + 6, q.y); ctx.moveTo(q.x, q.y - 6); ctx.lineTo(q.x, q.y + 6); ctx.stroke();
   }
 }
 
@@ -514,7 +673,7 @@ cv.addEventListener('pointermove', (e) => {
   if (!gesture) return;
   if (gesture.type === 'pinch' && ptrs.size === 2) {
     const [a, b] = [...ptrs.values()], now = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    if (pinch) { const k = Math.min(2.5, Math.max(.25, cam.k * now.d / pinch.d)); cam.x = now.x - (pinch.x - cam.x) * (k / cam.k); cam.y = now.y - (pinch.y - cam.y) * (k / cam.k); cam.k = k; }
+    if (pinch) { const k = Math.min(2.5, Math.max(minK, cam.k * now.d / pinch.d)); cam.x = now.x - (pinch.x - cam.x) * (k / cam.k); cam.y = now.y - (pinch.y - cam.y) * (k / cam.k); cam.k = k; }
     pinch = now; return;
   }
   gesture.moved += Math.abs(e.clientX - gesture.last.x) + Math.abs(e.clientY - gesture.last.y);
@@ -550,7 +709,7 @@ cv.addEventListener('pointerup', up);
 cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', (e) => {
   e.preventDefault(); camGoal = null;
-  const k = Math.min(2.5, Math.max(.25, cam.k * Math.exp(-e.deltaY * .0015)));
+  const k = Math.min(2.5, Math.max(minK, cam.k * Math.exp(-e.deltaY * .0015)));
   cam.x = e.clientX - (e.clientX - cam.x) * (k / cam.k); cam.y = e.clientY - (e.clientY - cam.y) * (k / cam.k); cam.k = k;
 }, { passive: false });
 
@@ -625,8 +784,8 @@ function openNew(fromId, kind, at) {
     if (kind === 'child') data.people[id].parents = [fromId, f.other ? f.other.value : ''].filter(Boolean);
     if (kind === 'partner') data.partnerships.push([fromId, id]);
     save();
-    rebuild({ id, x: at.x, y: at.y });
-    untangle(false);
+    // The new person lands where the cord was let go. Nothing else moves: the mess stays until someone taps Untangle.
+    rebuild({ id, x: at.x, y: at.y }, true);
     pending = null;
     openStyle(id, true);
   });
@@ -702,6 +861,7 @@ body.addEventListener('click', (e) => {
   if (act === 'style') return openStyle(id);
   if (act === 'me') { data.me = id; save(); return openCard(id); }
   if (act === 'cancelNew') { pending = null; return openCard(id); }
+  if (act === 'load') return startWith(b.dataset.n === '100' ? bigFamily() : example());
   if (act === 'remove') {
     if (removeArmed !== id) { removeArmed = id; b.textContent = 'Tap again to remove'; return; }
     removeArmed = null;
@@ -709,18 +869,26 @@ body.addEventListener('click', (e) => {
     everyone().forEach((q) => { q.parents = q.parents.filter((x) => x !== id); });
     data.partnerships = data.partnerships.filter((pr) => !pr.includes(id));
     if (data.me === id) data.me = null;
-    save(); rebuild(); closeSheet();
+    save(); rebuild(null, true); closeSheet();
   }
 });
 
 document.getElementById('untangle').onclick = () => { untangle(true); camGoal = fitGoal(true); };
 document.getElementById('fit').onclick = () => { closeSheet(); camGoal = fitGoal(false); };
-let resetArmed = false;
-document.getElementById('reset').onclick = (e) => {
-  if (!resetArmed) { resetArmed = true; e.target.textContent = 'Tap again to reset'; setTimeout(() => { resetArmed = false; e.target.textContent = 'Start over'; }, 3000); return; }
-  resetArmed = false; e.target.textContent = 'Start over';
-  data = example(); save(); Object.keys(B).forEach((k) => delete B[k]); closeSheet(); rebuild(); untangle(false); camGoal = fitGoal(true);
+document.getElementById('reset').onclick = () => {
+  selected = null;
+  body.innerHTML = `<button class="pill x flat" data-act="close">Close</button>
+    <h2>Start over</h2>
+    <p class="meta" style="margin-top:6px">Pick an example family. It replaces the family saved on this device.</p>
+    <div class="actions" style="flex-direction:column"><button class="pill primary" data-act="load" data-n="12">Small family, 12 people</button><button class="pill" data-act="load" data-n="100">Big family, 100 people</button></div>`;
+  showSheet(false);
 };
+function startWith(d) {
+  data = d; save();
+  Object.keys(B).forEach((k) => delete B[k]); cords = []; links = []; faceCache.clear();
+  document.getElementById('title').textContent = data.title || 'Our family';
+  closeSheet(); rebuild(); untangle(false); camGoal = fitGoal(true);
+}
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.target.closest('input, select')) closeSheet(); });
 
 /* ---------- run ---------- */
@@ -729,22 +897,28 @@ rebuild();
 untangle(false);
 size();
 cam = fitGoal(true);
-addEventListener('resize', () => { size(); if (!selected) cam = fitGoal(false); });
+addEventListener('resize', () => { size(); minK = Math.min(.25, fitGoal(true).k * .7); if (!selected) cam = fitGoal(false); });
 let last = performance.now(), acc = 0;
+const timing = { ms: 0, step: 0, draw: 0 };
 function frame(now) {
-  acc = Math.min(acc + (now - last) / 1000, .1); last = now;
+  const t0 = performance.now();
+  // At most two physics steps a frame: on a slow phone things move in slow motion rather than freezing.
+  acc = Math.min(acc + (now - last) / 1000, DT * 2); last = now;
   const tidying = now < tidyUntil;
   while (acc >= DT) { step(tidying); acc -= DT; }
+  const t1 = performance.now();
   if (camGoal) {
     const t = reduce ? 1 : .14;
     cam.x += (camGoal.x - cam.x) * t; cam.y += (camGoal.y - cam.y) * t; cam.k += (camGoal.k - cam.k) * t;
     if (Math.abs(camGoal.x - cam.x) + Math.abs(camGoal.y - cam.y) < .5) camGoal = null;
   }
-  draw();
+  draw(now);
+  const t2 = performance.now();
+  timing.ms = timing.ms * .9 + (t2 - t0) * .1; timing.step = timing.step * .9 + (t1 - t0) * .1; timing.draw = timing.draw * .9 + (t2 - t1) * .1;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.gravityTest = { get bodies() { return bodies; }, get cam() { return cam; }, openCard, openStyle, get data() { return data; } };
+window.gravityTest = { get bodies() { return bodies; }, get cam() { return cam; }, get cords() { return cords; }, openCard, openStyle, get data() { return data; }, get ms() { return timing.ms; }, timing };
 }
 </script>
 </body>
